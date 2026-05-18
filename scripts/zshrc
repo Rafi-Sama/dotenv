@@ -2,6 +2,7 @@
 # Clean Oh-My-Zsh Config (Arch / AArch)
 # ─────────────────────────────────────────────
 
+eval "$(zoxide init zsh)"
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"  # simple, fast, and elegant theme
 

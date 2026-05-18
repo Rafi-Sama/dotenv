@@ -70,6 +70,12 @@ run_cmd() {
 preflight_checks() {
     log_step "Preflight & System Checks"
 
+    # Refuse to run as root directly (to avoid permissions mess-ups and makepkg block)
+    if [[ $EUID -eq 0 ]]; then
+        log_error "Please do not run this script as root/sudo directly. Run it as a regular user; it will request sudo permissions when needed."
+        exit 1
+    fi
+
     if [[ ! -f /etc/arch-release ]]; then
         log_error "This script is optimized for Arch Linux (Omarchy requirement). Exiting."
         exit 1
@@ -82,6 +88,13 @@ preflight_checks() {
         exit 1
     fi
     log_success "Internet connection active."
+
+    # Ensure base dependencies are pre-installed
+    if ! command_exists curl || ! command_exists git || ! command_exists make; then
+        log_info "Installing core requirements (curl, git, base-devel)..."
+        sudo pacman -S --noconfirm --needed curl git base-devel
+        log_success "Core requirements verified."
+    fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -112,15 +125,43 @@ install_custom_packages() {
 
     local aur_helper="yay"
     if ! command_exists "$aur_helper"; then
-        log_warning "AUR helper '$aur_helper' not found. Trying to install via pacman..."
-        sudo pacman -S --noconfirm --needed "$aur_helper" || {
-            log_error "Could not install '$aur_helper'. Please ensure yay or another AUR helper is installed."
-            return 1
-        }
+        log_info "AUR helper '$aur_helper' not found. Bootstrapping 'yay-bin'..."
+        sudo pacman -S --noconfirm --needed git base-devel
+        local temp_dir
+        temp_dir=$(mktemp -d)
+        git clone https://aur.archlinux.org/yay-bin.git "$temp_dir"
+        (
+            cd "$temp_dir"
+            makepkg -si --noconfirm
+        )
+        rm -rf "$temp_dir"
+        log_success "AUR helper '$aur_helper' successfully bootstrapped!"
     fi
 
-    # Explicit list of custom applications, PHP development environment, and web server stack
+    # Explicit list of custom applications, shells, PHP environment, docker, and tools
     local custom_packages=(
+        # Shell, Tooling & core runtimes
+        zsh
+        docker
+        mise-bin
+        jq
+        dnsmasq
+        zoxide
+        fzf
+        fd
+        eza
+        bat
+        starship
+        fastfetch
+        lazygit
+        neovim
+        kitty
+        walker-bin
+
+        # Fonts for terminal/Waybar
+        ttf-firacode-nerd
+        ttf-jetbrains-mono-nerd
+        
         # Browsers & Runtimes
         opera-gx
         dotnet-runtime-9.0
@@ -140,9 +181,9 @@ install_custom_packages() {
         composer
     )
 
-    log_info "Installing custom packages: ${custom_packages[*]}"
+    log_info "Installing custom packages via $aur_helper (ensuring latest versions)..."
     "$aur_helper" -S --noconfirm --needed "${custom_packages[@]}"
-    log_success "All custom packages restored!"
+    log_success "All custom packages successfully restored!"
 
     # Initialize MariaDB database if it is not already initialized
     if [[ ! -d "/var/lib/mysql/mysql" ]]; then
@@ -162,6 +203,15 @@ install_custom_packages() {
         fi
     done
     log_success "Services successfully activated!"
+
+    # Add current user to docker group
+    if command_exists docker; then
+        if ! groups "$USER" | grep -q "\bdocker\b"; then
+            log_info "Adding $USER to the docker group..."
+            sudo usermod -aG docker "$USER"
+            log_success "User successfully added to the docker group!"
+        fi
+    fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -179,7 +229,12 @@ setup_custom_themes() {
         git clone https://github.com/abhijeet-swami/omarchy-ayaka-theme "$theme_dir/ayaka"
         log_success "Ayaka theme downloaded."
     else
-        log_success "Ayaka theme already present in $theme_dir/ayaka"
+        log_info "Updating Ayaka theme..."
+        (
+            cd "$theme_dir/ayaka"
+            git pull || log_warning "Failed to update Ayaka theme, continuing..."
+        )
+        log_success "Ayaka theme up to date."
     fi
 
     log_info "Activating active theme: Ayaka..."
@@ -261,16 +316,23 @@ apply_dotfiles_symlinks() {
     fi
 
     log_success "All personal configurations linked perfectly!"
+
+    # Change shell to Zsh automatically if not already active
+    if [[ "$SHELL" != */zsh ]]; then
+        log_info "Changing your default shell to Zsh..."
+        sudo chsh -s "$(which zsh)" "$USER"
+        log_success "Shell successfully set to Zsh!"
+    fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 6. Post-Installation Setup (Node, Shell)
+# 6. Post-Installation Setup (Node, Shell, Laravel Valet)
 # ─────────────────────────────────────────────────────────────────────────────
 
 post_installation_runtimes() {
     log_step "Configuring Node & PHP Global Runtimes (NVM, pnpm, Laravel, Valet)"
 
-    # 1. NVM Setup
+    # 1. NVM Setup (Keep as secondary fallback if desired)
     export NVM_DIR="$HOME/.config/nvm"
     if [[ -d "$NVM_DIR" ]] && [[ -s "$NVM_DIR/nvm.sh" ]]; then
         log_success "NVM already installed"
@@ -281,20 +343,25 @@ post_installation_runtimes() {
         log_success "NVM installed successfully!"
     fi
 
-    # 2. Node.js & pnpm via Mise/NPM
+    # 2. Node.js & pnpm via Mise
     if command_exists mise; then
-        log_info "Setting up Node.js via mise..."
+        log_info "Configuring latest Node.js and pnpm via Mise..."
+        
+        # Install latest stable node globally
         mise use -g node@latest || log_warning "Mise node installation warning"
         
-        # Ensure mise shims are in the PATH for this subshell
-        export PATH="$HOME/.local/share/mise/shims:$PATH"
+        # Activate mise inside current subshell session
+        eval "$(mise activate bash)"
         
         if command_exists npm; then
-            log_info "Installing pnpm globally via npm..."
-            npm install -g pnpm || log_warning "Failed to install pnpm globally"
+            log_info "Installing/updating pnpm globally via npm..."
+            npm install -g pnpm@latest || log_warning "Failed to install pnpm globally"
         else
-            log_warning "npm not found inside mise node installation"
+            log_warning "npm not found inside active Mise environment"
         fi
+        
+        # Add pnpm global bin path
+        export PATH="$HOME/.local/share/pnpm:$PATH"
     else
         log_warning "Mise not found, skipping global node/pnpm setup"
     fi
@@ -302,10 +369,12 @@ post_installation_runtimes() {
     # 3. Global Composer Packages & Laravel Valet setup
     if command_exists composer; then
         log_info "Installing global Laravel & Valet packages via Composer..."
-        composer global require "laravel/installer" "genesisweb/valet-linux-plus" --no-interaction || log_warning "Failed to install global Composer packages"
         
         # Ensure composer global bin is in the PATH for this subshell
         export PATH="$HOME/.config/composer/vendor/bin:$PATH"
+        
+        # Install/update Laravel installer and Valet Linux+
+        composer global require "laravel/installer" "genesisweb/valet-linux-plus" --no-interaction || log_warning "Failed to install global Composer packages"
         
         if command_exists valet; then
             log_info "Running Valet Linux+ installer..."
@@ -316,6 +385,28 @@ post_installation_runtimes() {
         fi
     else
         log_warning "Composer not found, skipping Laravel and Valet setup"
+    fi
+
+    # 4. Oh-My-Zsh & Zsh Plugins
+    if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+        log_info "Installing Oh-My-Zsh..."
+        RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+    fi
+
+    local zsh_custom_plugins="$HOME/.oh-my-zsh/custom/plugins"
+    mkdir -p "$zsh_custom_plugins"
+    
+    if [[ ! -d "$zsh_custom_plugins/zsh-autosuggestions" ]]; then
+        log_info "Cloning zsh-autosuggestions..."
+        git clone https://github.com/zsh-users/zsh-autosuggestions "$zsh_custom_plugins/zsh-autosuggestions"
+    fi
+    if [[ ! -d "$zsh_custom_plugins/zsh-syntax-highlighting" ]]; then
+        log_info "Cloning zsh-syntax-highlighting..."
+        git clone https://github.com/zsh-users/zsh-syntax-highlighting "$zsh_custom_plugins/zsh-syntax-highlighting"
+    fi
+    if [[ ! -d "$zsh_custom_plugins/zsh-history-substring-search" ]]; then
+        log_info "Cloning zsh-history-substring-search..."
+        git clone https://github.com/zsh-users/zsh-history-substring-search "$zsh_custom_plugins/zsh-history-substring-search"
     fi
 }
 
@@ -392,7 +483,7 @@ main() {
     if [[ "$SKIP_PACKAGES" == "true" ]]; then
         echo -e "    - Custom packages installation skipped"
     else
-        echo -e "    - Custom packages restored: opera-gx, VS Code, Nginx, Valkey, PHP stack"
+        echo -e "    - Custom packages restored: docker, zsh, Nerd Fonts, neovim, kitty, lazygit, walker-bin, starship, fastfetch, opera-gx, VS Code, Nginx, Valkey, PHP stack"
     fi
     if [[ "$SKIP_OMARCHY" == "true" ]]; then
         echo -e "    - Theme configured: skipped"
@@ -400,11 +491,15 @@ main() {
         echo -e "    - Theme configured: Ayaka installed and set as active"
     fi
     echo -e "    - Dotfiles symlinked safely to ~/.config and home directory"
-    echo -e "    - NVM Node manager installed"
+    echo -e "    - Default shell set to Zsh"
+    echo -e "    - Added user to docker group"
+    echo -e "    - Node.js & pnpm configured via Mise"
+    echo -e "    - Laravel Valet Linux+ installed"
     echo ""
     echo -e "  ${YELLOW}Next steps:${NC}"
     echo -e "    1. Restart your terminal session or run: ${CYAN}exec zsh${NC}"
-    echo -e "    2. Enjoy your custom, state-of-the-art keyboard-driven system!"
+    echo -e "    2. Log out and log back in (or run 'newgrp docker') to use docker without sudo"
+    echo -e "    3. Enjoy your custom, state-of-the-art keyboard-driven system!"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════════════════════════${NC}"
 }

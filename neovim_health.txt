@@ -1,0 +1,1577 @@
+
+==============================================================================
+copilot:                                                                  1 ❌
+
+{copilot.lua} ~
+- {copilot.lua} GitHub Copilot plugin for Neovim
+
+Copilot Dependencies ~
+- ✅ OK `node` found: v26.1.0
+
+Copilot Authentication ~
+- No environment token set (`GITHUB_COPILOT_TOKEN` or `GH_COPILOT_TOKEN`)
+- No local credentials file found
+- Expected location: `/home/rafi/.config/github-copilot/apps.json`
+- Run `:Copilot auth` to authenticate
+- ❌ ERROR Copilot LSP client not available
+- Check that the plugin is properly loaded and configured
+- Or restart Neovim if the plugin was just installed
+
+==============================================================================
+lazy:                                                                     2 ⚠️
+
+lazy.nvim ~
+- {lazy.nvim} version `11.17.5`
+- ✅ OK {git} `version 2.54.0`
+- ✅ OK no existing packages found by other package managers
+- ✅ OK packer_compiled.lua not found
+
+luarocks ~
+- checking `luarocks` installation
+- ✅ OK no plugins require `luarocks`, so you can ignore any warnings below
+- ✅ OK {luarocks} `/usr/bin/luarocks 3.13.0`
+- ⚠️ WARNING `lua` version `5.1` needed, but found `Lua 5.5.0  Copyright (C) 1994-2025 Lua.org, PUC-Rio`
+- ⚠️ WARNING {lua5.1} or {lua} or {lua-5.1} version `5.1` not installed
+
+==============================================================================
+mason:                                                                    4 ⚠️
+
+mason.nvim ~
+- ✅ OK mason.nvim version v2.2.1
+- ✅ OK PATH: prepend
+- ✅ OK Providers: 
+    mason.providers.registry-api
+    mason.providers.client
+- ✅ OK neovim version >= 0.10.0
+
+mason.nvim [Registries] ~
+- ✅ OK Registry `github.com/mason-org/mason-registry version: 2026-05-17-swift-swim` is installed.
+- ✅ OK Registry `SynthesizedRegistrySource` is installed.
+
+mason.nvim [Core utils] ~
+- ✅ OK unzip: `UnZip 6.00 of 20 April 2009, by Info-ZIP.  Maintained by C. Spieler.  Send`
+- ✅ OK wget: `GNU Wget 1.25.0, a non-interactive network retriever.`
+- ✅ OK curl: `curl 8.20.0 (x86_64-pc-linux-gnu) libcurl/8.20.0 OpenSSL/3.6.2 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.69.0 ngtcp2/1.22.1 nghttp3/1.15.0 mit-krb5/1.21.3`
+- ✅ OK gzip: `gzip 1.14-modified`
+- ✅ OK tar: `tar (GNU tar) 1.35`
+- ✅ OK bash: `GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)`
+
+mason.nvim [Languages] ~
+- ✅ OK Ruby: `ruby 3.4.8 (2025-12-17 revision 995b59f666) +PRISM [x86_64-linux]`
+- ✅ OK Go: `go version go1.26.3-X:nodwarf5 linux/amd64`
+- ✅ OK cargo: `cargo 1.95.0 (f2d3ce0bd 2026-03-21) (Arch Linux rust 1:1.95.0-1)`
+- ✅ OK luarocks: `/usr/bin/luarocks 3.13.0`
+- ✅ OK PHP: `PHP 8.5.6 (cli) (built: May  6 2026 14:32:18) (NTS)`
+- ⚠️ WARNING javac: not available
+  - ADVICE:
+    - spawn: javac failed with exit code - and signal -. Could not find executable "javac" in PATH.
+
+- ⚠️ WARNING java: not available
+  - ADVICE:
+    - spawn: java failed with exit code - and signal -. Could not find executable "java" in PATH.
+
+- ⚠️ WARNING julia: not available
+  - ADVICE:
+    - spawn: julia failed with exit code - and signal -. Could not find executable "julia" in PATH.
+
+- ✅ OK python: `Python 3.14.4`
+- ✅ OK node: `v26.1.0`
+- ⚠️ WARNING pip: not available
+  - ADVICE:
+    - spawn: python3 failed with exit code 1 and signal 0. /usr/bin/python3: No module named pip
+
+- ✅ OK RubyGem: `3.6.9`
+- ✅ OK Composer: `Composer version 2.9.7 2026-04-14 13:31:52`
+- ✅ OK python venv: `Ok`
+- ✅ OK npm: `11.13.0`
+
+==============================================================================
+mason-lspconfig:                                                            ✅
+
+mason-lspconfig.nvim ~
+- ✅ OK Neovim v0.11
+- ✅ OK mason.nvim v2
+
+==============================================================================
+neo-tree:                                                                   ✅
+
+Dependencies ~
+- ✅ OK nvim-lua/plenary.nvim is installed
+- ✅ OK MunifTanjim/nui.nvim is installed
+
+Optional icons ~
+- ✅ OK nvim-tree/nvim-web-devicons is installed
+
+Optional preview image support (only need one): ~
+- folke/snacks.nvim is not installed
+- 3rd/image.nvim is not installed
+
+Optional LSP integration for commands (like copy/delete/move/etc.) ~
+- antosha417/nvim-lsp-file-operations is not installed
+
+Optional window picker (for _with_window_picker commands) ~
+- s1n7ax/nvim-window-picker is not installed
+
+Configuration ~
+- ✅ OK Configuration conforms to the neotree.Config.Base schema
+
+==============================================================================
+nvim-treesitter:                                                            ✅
+
+Installation ~
+- ✅ OK `tree-sitter` found 0.26.8 (parser generator, only needed for :TSInstallFromGrammar)
+- ✅ OK `node` found v26.1.0 (only needed for :TSInstallFromGrammar)
+- ✅ OK `git` executable found.
+- ✅ OK `cc` executable found. Selected from { vim.NIL, "cc", "gcc", "clang", "cl", "zig" }
+  Version: cc (GCC) 16.1.1 20260430
+- ✅ OK Neovim was compiled with tree-sitter runtime ABI version 15 (required >=13). Parsers must be compatible with runtime ABI.
+
+OS Info:
+{
+  machine = "x86_64",
+  release = "7.0.3-arch1-2",
+  sysname = "Linux",
+  version = "#1 SMP PREEMPT_DYNAMIC Fri, 01 May 2026 15:49:22 +0000"
+} ~
+
+Parser/Features         H L F I J
+  - bash                ✓ ✓ ✓ . ✓
+  - c                   ✓ ✓ ✓ ✓ ✓
+  - cpp                 ✓ ✓ ✓ ✓ ✓
+  - css                 ✓ . ✓ ✓ ✓
+  - dockerfile          ✓ . . . ✓
+  - gitignore           ✓ . . . ✓
+  - go                  ✓ ✓ ✓ ✓ ✓
+  - html                ✓ ✓ ✓ ✓ ✓
+  - hyprlang            ✓ . ✓ ✓ ✓
+  - javascript          ✓ ✓ ✓ ✓ ✓
+  - json                ✓ ✓ ✓ ✓ .
+  - lua                 ✓ ✓ ✓ ✓ ✓
+  - markdown            ✓ . ✓ ✓ ✓
+  - markdown_inline     ✓ . . . ✓
+  - php                 ✓ ✓ ✓ ✓ ✓
+  - python              ✓ ✓ ✓ ✓ ✓
+  - query               ✓ ✓ ✓ ✓ ✓
+  - regex               ✓ . . . .
+  - rust                ✓ ✓ ✓ ✓ ✓
+  - scss                ✓ . ✓ ✓ ✓
+  - toml                ✓ ✓ ✓ ✓ ✓
+  - tsx                 ✓ ✓ ✓ ✓ ✓
+  - typescript          ✓ ✓ ✓ ✓ ✓
+  - vim                 ✓ ✓ ✓ . ✓
+  - vimdoc              ✓ . . . ✓
+  - yaml                ✓ ✓ ✓ ✓ ✓
+
+  Legend: H[ighlight], L[ocals], F[olds], I[ndents], In[j]ections
+         +) multiple parsers found, only one will be used
+         x) errors found in the query, try to run :TSUpdate {lang} ~
+
+==============================================================================
+vim.deprecated:                                                             ✅
+
+- ✅ OK No deprecated functions detected
+
+==============================================================================
+vim.health:                                                                 ✅
+
+System Info ~
+- Nvim version: `v0.12.2` 
+- Operating system: Linux 7.0.3-arch1-2
+- Terminal: unknown
+- $TERM: dumb
+
+Configuration ~
+- ✅ OK no issues found
+
+Runtime ~
+- ✅ OK $VIMRUNTIME: /usr/share/nvim/runtime
+
+Performance ~
+- ✅ OK Build type: RelWithDebInfo
+
+Remote Plugins ~
+- ✅ OK Up to date
+
+Terminal ~
+- key_backspace (kbs) terminfo entry: `? (not found)`
+- key_dc (kdch1) terminfo entry: `? (not found)`
+
+External Tools ~
+- ✅ OK ripgrep 15.1.0 (/usr/bin/rg)
+- ✅ OK vim.ui.open: handler found (xdg-open)
+- ✅ OK git version 2.54.0 (/usr/bin/git)
+- ✅ OK curl 8.20.0 (/usr/bin/curl)
+  curl 8.20.0 (x86_64-pc-linux-gnu) libcurl/8.20.0 OpenSSL/3.6.2 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.69.0 ngtcp2/1.22.1 nghttp3/1.15.0 mit-krb5/1.21.3
+  Release-Date: 2026-04-29
+  Protocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp scp sftp smtp smtps telnet tftp ws wss
+  Features: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTP3 HTTPS-proxy IDN IPv6 Kerberos Largefile libz PSL SPNEGO SSL threadsafe TLS-SRP UnixSockets zstd
+
+==============================================================================
+vim.lsp:                                                                 17 ⚠️
+
+- LSP log level : WARN
+- Log path: /home/rafi/.local/state/nvim/lsp.log
+- Log size: 88 KB
+
+vim.lsp: Active Features ~
+- semantic_tokens
+  - Active buffers:
+
+- document_color
+  - Active buffers:
+
+- folding_range
+  - Active buffers:
+
+- inline_completion
+  - Active buffers:
+
+
+vim.lsp: Active Clients ~
+- copilot (id: 1)
+  - Version: 1.487.0
+  - Root directory: ~/dotfiles
+  - Command: { "node", "/home/rafi/.local/share/nvim/lazy/copilot.lua/copilot/js/language-server.js", "--stdio" }
+  - Settings: {
+      advanced = {
+        timeout = 30000
+      },
+      telemetry = {
+        telemetryLevel = "all"
+      }
+    }
+  - Attached buffers: 1
+
+vim.lsp: Enabled Configurations ~
+- ⚠️ WARNING 'bashls' config not found. Ensure that vim.lsp.config('bashls') was called.
+- bashls:
+
+- ⚠️ WARNING 'clangd' config not found. Ensure that vim.lsp.config('clangd') was called.
+- clangd:
+
+- ⚠️ WARNING 'cssls' config not found. Ensure that vim.lsp.config('cssls') was called.
+- cssls:
+
+- ⚠️ WARNING 'dockerls' config not found. Ensure that vim.lsp.config('dockerls') was called.
+- dockerls:
+
+- ⚠️ WARNING 'gopls' config not found. Ensure that vim.lsp.config('gopls') was called.
+- gopls:
+
+- ⚠️ WARNING 'html' config not found. Ensure that vim.lsp.config('html') was called.
+- html:
+
+- ⚠️ WARNING 'intelephense' config not found. Ensure that vim.lsp.config('intelephense') was called.
+- intelephense:
+
+- ⚠️ WARNING 'jsonls' config not found. Ensure that vim.lsp.config('jsonls') was called.
+- jsonls:
+
+- ⚠️ WARNING 'lua_ls' config not found. Ensure that vim.lsp.config('lua_ls') was called.
+- lua_ls:
+
+- ⚠️ WARNING 'marksman' config not found. Ensure that vim.lsp.config('marksman') was called.
+- marksman:
+
+- ⚠️ WARNING 'pyright' config not found. Ensure that vim.lsp.config('pyright') was called.
+- pyright:
+
+- ⚠️ WARNING 'ruff' config not found. Ensure that vim.lsp.config('ruff') was called.
+- ruff:
+
+- ⚠️ WARNING 'rust_analyzer' config not found. Ensure that vim.lsp.config('rust_analyzer') was called.
+- rust_analyzer:
+
+- ⚠️ WARNING 'stylua' config not found. Ensure that vim.lsp.config('stylua') was called.
+- stylua:
+
+- ⚠️ WARNING 'taplo' config not found. Ensure that vim.lsp.config('taplo') was called.
+- taplo:
+
+- ⚠️ WARNING 'ts_ls' config not found. Ensure that vim.lsp.config('ts_ls') was called.
+- ts_ls:
+
+- ⚠️ WARNING 'yamlls' config not found. Ensure that vim.lsp.config('yamlls') was called.
+- yamlls:
+
+
+vim.lsp: File Watcher ~
+- file watching "(workspace/didChangeWatchedFiles)" disabled on all clients
+
+vim.lsp: Position Encodings ~
+- No buffers contain mixed position encodings
+
+==============================================================================
+vim.pack:                                                                   ✅
+
+vim.pack: basics ~
+- ✅ OK `vim.pack` is not used
+
+==============================================================================
+vim.provider:                                                             6 ⚠️
+
+Clipboard (optional) ~
+- ✅ OK Clipboard tool found: wl-copy
+
+Node.js provider (optional) ~
+- Node.js: 26.1.0
+- ⚠️ WARNING Missing "neovim" npm (or yarn, pnpm) package.
+  - ADVICE:
+    - Run in shell: npm install -g neovim
+    - Run in shell (if you use yarn): yarn global add neovim
+    - Run in shell (if you use pnpm): pnpm install -g neovim
+    - You may disable this provider (and warning) by adding `let g:loaded_node_provider = 0` to your init.vim
+
+Perl provider (optional) ~
+- ⚠️ WARNING "Neovim::Ext" cpan module is not installed
+  - ADVICE:
+    - See :help |provider-perl| for more information.
+    - You can disable this provider (and warning) by adding `let g:loaded_perl_provider = 0` to your init.vim
+- ⚠️ WARNING No usable perl executable found
+
+Python 3 provider (optional) ~
+- ⚠️ WARNING No Python executable found that can `import neovim`. Using the first available executable for diagnostics.
+- ⚠️ WARNING Could not load Python :
+  /usr/bin/python3 does not have the "neovim" module.
+  /usr/bin/python3.14 does not have the "neovim" module.
+  python3.13 not found in search path or not executable.
+  python3.12 not found in search path or not executable.
+  python3.11 not found in search path or not executable.
+  python3.10 not found in search path or not executable.
+  python3.9 not found in search path or not executable.
+  /usr/bin/python does not have the "neovim" module.
+  - ADVICE:
+    - See :help |provider-python| for more information.
+    - You can disable this provider (and warning) by adding `let g:loaded_python3_provider = 0` to your init.vim
+- Executable: Not found
+
+Python virtualenv ~
+- ✅ OK no $VIRTUAL_ENV
+
+Ruby provider (optional) ~
+- Ruby: 3.4.8
+- ⚠️ WARNING `neovim-ruby-host` not found.
+  - ADVICE:
+    - Run `gem install neovim` to ensure the neovim RubyGem is installed.
+    - Run `gem environment` to ensure the gem bin directory is in $PATH.
+    - If you are using rvm/rbenv/chruby, try "rehashing".
+    - See :help |g:ruby_host_prog| for non-standard gem installations.
+    - You can disable this provider (and warning) by adding `let g:loaded_ruby_provider = 0` to your init.vim
+
+==============================================================================
+vim.treesitter:                                                             ✅
+
+Treesitter features ~
+- Treesitter ABI support: min 13, max 15
+- WASM parser support: false
+
+Treesitter parsers ~
+- ✅ OK Parser: bash                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/bash.so
+- ✅ OK Parser: c                         ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/c.so
+- ✅ OK Parser: c                    (not loaded), path: /usr/share/nvim/runtime/parser/c.so
+- ✅ OK Parser: cpp                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/cpp.so
+- ✅ OK Parser: css                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/css.so
+- ✅ OK Parser: dockerfile                ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/dockerfile.so
+- ✅ OK Parser: gitignore                 ABI: 13, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/gitignore.so
+- ✅ OK Parser: go                        ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/go.so
+- ✅ OK Parser: html                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/html.so
+- ✅ OK Parser: hyprlang                  ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/hyprlang.so
+- ✅ OK Parser: javascript                ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/javascript.so
+- ✅ OK Parser: json                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/json.so
+- ✅ OK Parser: lua                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/lua.so
+- ✅ OK Parser: lua                  (not loaded), path: /usr/share/nvim/runtime/parser/lua.so
+- ✅ OK Parser: markdown                  ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/markdown.so
+- ✅ OK Parser: markdown             (not loaded), path: /usr/share/nvim/runtime/parser/markdown.so
+- ✅ OK Parser: markdown_inline           ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/markdown_inline.so
+- ✅ OK Parser: markdown_inline      (not loaded), path: /usr/share/nvim/runtime/parser/markdown_inline.so
+- ✅ OK Parser: php                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/php.so
+- ✅ OK Parser: python                    ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/python.so
+- ✅ OK Parser: query                     ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/query.so
+- ✅ OK Parser: query                (not loaded), path: /usr/share/nvim/runtime/parser/query.so
+- ✅ OK Parser: regex                     ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/regex.so
+- ✅ OK Parser: rust                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/rust.so
+- ✅ OK Parser: scss                      ABI: 13, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/scss.so
+- ✅ OK Parser: toml                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/toml.so
+- ✅ OK Parser: tsx                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/tsx.so
+- ✅ OK Parser: typescript                ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/typescript.so
+- ✅ OK Parser: vim                       ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/vim.so
+- ✅ OK Parser: vim                  (not loaded), path: /usr/share/nvim/runtime/parser/vim.so
+- ✅ OK Parser: vimdoc                    ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/vimdoc.so
+- ✅ OK Parser: vimdoc               (not loaded), path: /usr/share/nvim/runtime/parser/vimdoc.so
+- ✅ OK Parser: yaml                      ABI: 14, path: /home/rafi/.local/share/nvim/lazy/nvim-treesitter/parser/yaml.so
+
+Treesitter queries ~
+- ✅ OK ada             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK agda            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK agda            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK agda            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK angular         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK apex            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK arduino         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK asm             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/asm
+- ✅ OK asm             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/asm
+- ✅ OK astro           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK authzed         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/authzed
+- ✅ OK authzed         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/authzed
+- ✅ OK awk             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/awk
+- ✅ OK awk             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/awk
+- ✅ OK bash            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bass            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK beancount       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK beancount       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK beancount       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK bibtex          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bicep           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bitbake         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK blade           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blueprint       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blueprint
+- ✅ OK blueprint       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/blueprint
+- ✅ OK bp              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK brightscript    folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK c               folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               folds           /usr/share/nvim/runtime/queries/c
+- ✅ OK c               highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               highlights      /usr/share/nvim/runtime/queries/c
+- ✅ OK c               indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               injections      /usr/share/nvim/runtime/queries/c
+- ✅ OK c               locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c_sharp         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK caddy           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK cairo           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK capnp           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK chatito         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK circom          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK clojure         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK cmake           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK comment         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/comment
+- ✅ OK commonlisp      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK cooklang        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cooklang
+- ✅ OK cooklang        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cooklang
+- ✅ OK corn            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK cpon            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpp             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK css             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             highlights      /home/rafi/.local/share/nvim/lazy/catppuccin/after/queries/css
+- ✅ OK css             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK csv             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/csv
+- ✅ OK cuda            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cue             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cylc            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK d               folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK dart            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK desktop         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK desktop         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK desktop         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK devicetree      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK dhall           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK dhall           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK dhall           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK diff            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK diff            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK diff            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK disassembly     highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/disassembly
+- ✅ OK disassembly     injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/disassembly
+- ✅ OK djot            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK dockerfile      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dockerfile
+- ✅ OK dockerfile      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dockerfile
+- ✅ OK dot             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK dot             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK dot             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK doxygen         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK doxygen         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK doxygen         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK dtd             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK earthfile       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/earthfile
+- ✅ OK earthfile       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/earthfile
+- ✅ OK ebnf            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ebnf
+- ✅ OK ebnf            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ebnf
+- ✅ OK ecma            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK editorconfig    folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK editorconfig    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK editorconfig    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK eds             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/eds
+- ✅ OK eds             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/eds
+- ✅ OK eex             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/eex
+- ✅ OK eex             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/eex
+- ✅ OK elixir          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elm             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elm             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elm             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elsa            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elvish          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elvish
+- ✅ OK elvish          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/elvish
+- ✅ OK embedded_template highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/embedded_template
+- ✅ OK embedded_template injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/embedded_template
+- ✅ OK enforce         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK erlang          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK erlang          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK erlang          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK facility        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK faust           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/faust
+- ✅ OK faust           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/faust
+- ✅ OK fennel          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fidl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK fidl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK fidl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK firrtl          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK fish            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK foam            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK forth           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK fortran         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fsh             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fsh
+- ✅ OK fsh             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fsh
+- ✅ OK fsharp          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fsharp
+- ✅ OK fsharp          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fsharp
+- ✅ OK func            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/func
+- ✅ OK func            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/func
+- ✅ OK fusion          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK gap             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gaptst          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gaptst          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gaptst          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gdscript        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdshader        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdshader
+- ✅ OK gdshader        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gdshader
+- ✅ OK git_config      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_config      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_config      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_rebase      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/git_rebase
+- ✅ OK git_rebase      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/git_rebase
+- ✅ OK gitattributes   highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitattributes   injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitattributes   locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitcommit       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitcommit
+- ✅ OK gitcommit       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitcommit
+- ✅ OK gitignore       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitignore
+- ✅ OK gitignore       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gitignore
+- ✅ OK gleam           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK glimmer         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer_javascript highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_typescript highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glimmer_typescript indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glimmer_typescript injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glsl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK gn              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gnuplot         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gnuplot
+- ✅ OK gnuplot         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gnuplot
+- ✅ OK go              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK goctl           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK godot_resource  folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK gomod           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gomod
+- ✅ OK gomod           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gomod
+- ✅ OK gosum           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gosum
+- ✅ OK gotmpl          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gowork          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gowork
+- ✅ OK gowork          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gowork
+- ✅ OK gpg             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gpg
+- ✅ OK gpg             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gpg
+- ✅ OK graphql         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK graphql         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK graphql         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK gren            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gren
+- ✅ OK gren            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gren
+- ✅ OK groovy          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK gstlaunch       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/gstlaunch
+- ✅ OK hack            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hack
+- ✅ OK hack            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hack
+- ✅ OK hare            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK haskell         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell_persistent folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell_persistent
+- ✅ OK haskell_persistent highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/haskell_persistent
+- ✅ OK hcl             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK heex            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK helm            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK hjson           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hlsl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsplaylist     highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsplaylist
+- ✅ OK hlsplaylist     injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hlsplaylist
+- ✅ OK hocon           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hocon           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hocon           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hoon            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK html            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html_tags       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK html_tags       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK html_tags       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK htmldjango      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK http            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK http            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK http            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK hurl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hyprlang        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK idl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idl             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idris           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK ini             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK ini             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK ini             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK inko            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK ipkg            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ispc            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK janet_simple    folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK java            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK javadoc         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javadoc         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javadoc         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javascript      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      highlights      /home/rafi/.local/share/nvim/lazy/catppuccin/after/queries/javascript
+- ✅ OK javascript      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK jinja           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jinja
+- ✅ OK jinja           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jinja
+- ✅ OK jinja_inline    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jinja_inline
+- ✅ OK jinja_inline    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jinja_inline
+- ✅ OK jq              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jq              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jq              locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jsdoc           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsdoc
+- ✅ OK json            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json5           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json5
+- ✅ OK json5           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/json5
+- ✅ OK jsonc           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonnet         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsx             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK julia           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK just            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK kcl             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kcl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kcl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kconfig         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kdl             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kotlin          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK koto            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK kusto           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kusto
+- ✅ OK kusto           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/kusto
+- ✅ OK lalrpop         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK latex           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK latex           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK latex           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK ledger          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK leo             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK leo             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK leo             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK linkerscript    folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK liquid          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquid
+- ✅ OK liquid          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquid
+- ✅ OK liquidsoap      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK llvm            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/llvm
+- ✅ OK llvm            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/llvm
+- ✅ OK lua             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             folds           /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             highlights      /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             injections      /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK luadoc          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luadoc
+- ✅ OK luap            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luap
+- ✅ OK luau            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK m68k            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK make            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK make            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK make            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK markdown        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        folds           /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        highlights      /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        injections      /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown_inline highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown_inline
+- ✅ OK markdown_inline highlights      /usr/share/nvim/runtime/queries/markdown_inline
+- ✅ OK markdown_inline injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/markdown_inline
+- ✅ OK markdown_inline injections      /usr/share/nvim/runtime/queries/markdown_inline
+- ✅ OK matlab          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK menhir          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/menhir
+- ✅ OK menhir          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/menhir
+- ✅ OK mermaid         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK meson           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK mlir            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK mlir            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK mlir            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK muttrc          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/muttrc
+- ✅ OK muttrc          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/muttrc
+- ✅ OK nasm            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nasm
+- ✅ OK nasm            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nasm
+- ✅ OK nginx           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nginx           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nginx           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nickel          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nickel          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nickel          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nim             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim_format_string highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim_format_string
+- ✅ OK nim_format_string injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nim_format_string
+- ✅ OK ninja           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK nix             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nqc             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nu              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK objc            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objdump         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objdump
+- ✅ OK objdump         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/objdump
+- ✅ OK ocaml           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml_interface folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocamllex        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocamllex
+- ✅ OK ocamllex        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ocamllex
+- ✅ OK odin            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK pascal          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK passwd          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/passwd
+- ✅ OK pem             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK pem             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK pem             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK perl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK perl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK perl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK php             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php_only        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK phpdoc          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/phpdoc
+- ✅ OK pioasm          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pioasm
+- ✅ OK pioasm          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pioasm
+- ✅ OK po              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK po              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK po              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK pod             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pod
+- ✅ OK poe_filter      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK pony            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK powershell      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK printf          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/printf
+- ✅ OK prisma          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK prisma          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK prisma          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK problog         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK prolog          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK promql          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/promql
+- ✅ OK promql          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/promql
+- ✅ OK properties      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK properties      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK properties      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK proto           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK prql            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prql
+- ✅ OK prql            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/prql
+- ✅ OK psv             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/psv
+- ✅ OK pug             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pug
+- ✅ OK pug             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pug
+- ✅ OK puppet          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK purescript      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK purescript      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK purescript      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK pymanifest      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pymanifest
+- ✅ OK pymanifest      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/pymanifest
+- ✅ OK python          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK ql              folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK qmldir          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/qmldir
+- ✅ OK qmldir          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/qmldir
+- ✅ OK qmljs           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK qmljs           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK qmljs           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK query           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           folds           /usr/share/nvim/runtime/queries/query
+- ✅ OK query           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           highlights      /usr/share/nvim/runtime/queries/query
+- ✅ OK query           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK r               highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK racket          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK racket          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK racket          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK ralph           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ralph
+- ✅ OK ralph           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ralph
+- ✅ OK rasi            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK razor           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK razor           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK razor           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK rbs             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK re2c            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK readline        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK regex           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/regex
+- ✅ OK rego            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rego
+- ✅ OK rego            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rego
+- ✅ OK requirements    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/requirements
+- ✅ OK requirements    injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/requirements
+- ✅ OK rescript        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rnoweb          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK rnoweb          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK rnoweb          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK robot           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robots          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robots
+- ✅ OK robots          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/robots
+- ✅ OK roc             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK ron             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK rst             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK rst             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK rst             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK ruby            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK runescript      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/runescript
+- ✅ OK runescript      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/runescript
+- ✅ OK rust            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK scala           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scfg            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scfg
+- ✅ OK scfg            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scfg
+- ✅ OK scheme          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scheme          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scheme          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scss            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK sflog           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sflog
+- ✅ OK slang           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slim            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slint           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK smali           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smithy          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smithy
+- ✅ OK smithy          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/smithy
+- ✅ OK snakemake       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK solidity        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK solidity        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK solidity        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK soql            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/soql
+- ✅ OK sosl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sosl
+- ✅ OK sourcepawn      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sourcepawn      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sourcepawn      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sparql          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sql             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK squirrel        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK ssh_config      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK starlark        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK strace          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/strace
+- ✅ OK strace          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/strace
+- ✅ OK styled          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK supercollider   folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK superhtml       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/superhtml
+- ✅ OK superhtml       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/superhtml
+- ✅ OK surface         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK svelte          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK sway            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK swift           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK sxhkdrc         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK sxhkdrc         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK sxhkdrc         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK systemtap       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK t32             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK tablegen        folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tact            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tcl             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK teal            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK templ           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK templ           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK templ           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK tera            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tera
+- ✅ OK tera            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tera
+- ✅ OK terraform       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK textproto       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK thrift          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK tiger           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tlaplus         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tmux            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tmux
+- ✅ OK tmux            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tmux
+- ✅ OK todotxt         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/todotxt
+- ✅ OK toml            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK tsv             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsv
+- ✅ OK tsx             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK turtle          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK twig            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/twig
+- ✅ OK twig            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/twig
+- ✅ OK typescript      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      highlights      /home/rafi/.local/share/nvim/lazy/catppuccin/after/queries/typescript
+- ✅ OK typescript      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typespec        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typespec        indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typespec        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typoscript      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typst           folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK udev            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK udev            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK udev            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK ungrammar       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK unison          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK unison          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK unison          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK usd             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK uxntal          folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK v               folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK vala            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vala            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vala            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vento           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vento
+- ✅ OK vento           injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vento
+- ✅ OK verilog         folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK verilog         highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK verilog         injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK vhdl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhdl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhdl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhs             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vhs
+- ✅ OK vhs             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vhs
+- ✅ OK vim             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             folds           /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             highlights      /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             injections      /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vimdoc          highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vimdoc
+- ✅ OK vimdoc          highlights      /usr/share/nvim/runtime/queries/vimdoc
+- ✅ OK vimdoc          injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vimdoc
+- ✅ OK vimdoc          injections      /usr/share/nvim/runtime/queries/vimdoc
+- ✅ OK vrl             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vue             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK wgsl            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl_bevy       folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wgsl_bevy       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wgsl_bevy       indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wing            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wit             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK wit             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK wit             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK xcompose        highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xcompose        injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xcompose        locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xml             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xresources      folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK yaml            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yang            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yuck            folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK zathurarc       highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zathurarc
+- ✅ OK zathurarc       injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zathurarc
+- ✅ OK zig             folds           /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             injections      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             locals          /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK ziggy           highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy
+- ✅ OK ziggy           indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy
+- ✅ OK ziggy_schema    highlights      /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy_schema
+- ✅ OK ziggy_schema    indents         /home/rafi/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy_schema
+
