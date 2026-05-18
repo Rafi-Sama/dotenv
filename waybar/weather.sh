@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Fetch weather data in JSON format from wttr.in
-weather_data=$(curl -fsS --max-time 4 "https://wttr.in?format=j1" 2>/dev/null)
+  weather_data=$(curl -fsS --max-time 4 "https://wttr.in?format=j1" 2>/dev/null)
 
 if [[ -z $weather_data ]]; then
   # Fallback to standard omarchy-weather-icon if connection fails
@@ -51,5 +51,41 @@ case $weather_code in
   *) icon="" ;;
 esac
 
-# Return both icon and temperature formatted for Waybar
-printf '{"text":"%s  %s°C"}\n' "$icon" "$temp"
+# Extract location, country, and region for tooltip
+location=$(echo "$weather_data" | jq -r '.nearest_area[0].areaName[0].value // "" | sub("^\\s+|\\s+$"; "")' 2>/dev/null)
+country=$(echo "$weather_data" | jq -r '.nearest_area[0].country[0].value // "" | sub("^\\s+|\\s+$"; "")' 2>/dev/null)
+region=$(echo "$weather_data" | jq -r '.nearest_area[0].region[0].value // "" | sub("^\\s+|\\s+$"; "")' 2>/dev/null)
+
+# Check if current location or region is inside Dhaka division/city
+loc_lower=$(echo "$location $region" | tr '[:upper:]' '[:lower:]')
+if [[ $loc_lower == *"dhaka"* || $loc_lower == *"tejgaon"* || $loc_lower == *"gulshan"* || $loc_lower == *"banani"* || $loc_lower == *"dhanmondi"* ]]; then
+  in_dhaka=true
+else
+  in_dhaka=false
+fi
+
+# Construct a clean, minimal tooltip
+tooltip_text=""
+if [[ -n $location ]]; then
+  if [[ -n $country ]]; then
+    tooltip_text="$location, $country · $temp°C"
+  else
+    tooltip_text="$location · $temp°C"
+  fi
+else
+  tooltip_text="$temp°C"
+fi
+
+# Append Dhaka temperature if you are traveling outside of Dhaka
+if [[ $in_dhaka == "false" ]]; then
+  dhaka_temp=$(curl -fsS --max-time 3 "https://wttr.in/Dhaka?format=%t" 2>/dev/null | tr -d '+')
+  if [[ -n $dhaka_temp ]]; then
+    tooltip_text="$tooltip_text (Dhaka: $dhaka_temp)"
+  fi
+fi
+
+# Return both icon, temperature, and tooltip formatted for Waybar in a single compact line
+jq -c -n \
+  --arg text " $icon $temp°C" \
+  --arg tooltip "$tooltip_text" \
+  '{"text": $text, "tooltip": $tooltip}'
