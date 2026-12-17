@@ -18,7 +18,10 @@ NC='\033[0m' # No Color
 
 # Directories
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPTS_DIR="$DOTFILES_DIR/scripts"
+CONFIG_DIR="$DOTFILES_DIR/config"
+HOME_DIR="$DOTFILES_DIR/home"
+LOCAL_DIR="$DOTFILES_DIR/local"
+BACKUP_DIR=""
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Logging Helpers
@@ -134,8 +137,11 @@ install_custom_packages() {
         zoxide
         fzf
         fd
+        ripgrep
         eza
         bat
+        vivid
+        gum
         starship
         fastfetch
         lazygit
@@ -270,8 +276,8 @@ setup_third_party_plugins() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 link_config() {
-    local src=$1
-    local dest=$2
+    local src="${1%/}"
+    local dest="${2%/}"
 
     if [[ ! -e "$src" ]] && [[ ! -L "$src" ]]; then
         log_warning "Source config $src not found, skipping"
@@ -288,9 +294,13 @@ link_config() {
     mkdir -p "$parent_dir"
 
     if [[ -e "$dest" ]] && [[ ! -L "$dest" ]]; then
-        local backup_dest="${dest}.backup"
+        if [[ -z "$BACKUP_DIR" ]]; then
+            BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d_%H%M%S)"
+        fi
+        local rel_dest="${dest#"$HOME"/}"
+        local backup_dest="$BACKUP_DIR/$rel_dest"
+        mkdir -p "$(dirname "$backup_dest")"
         log_warning "Existing config found at $dest. Backing up to $backup_dest"
-        rm -rf "$backup_dest"
         mv "$dest" "$backup_dest"
     elif [[ -L "$dest" ]]; then
         log_info "Replacing outdated symlink: $dest"
@@ -298,61 +308,53 @@ link_config() {
     fi
 
     log_info "Linking $src -> $dest"
-    ln -s "$src" "$dest"
+    ln -sfn "$src" "$dest"
     log_success "Linked: $dest"
+}
+
+link_children() {
+    local src_dir=$1
+    local dest_dir=$2
+    shift 2
+
+    [[ -d "$src_dir" ]] || return 0
+
+    local item rel_path
+    while IFS= read -r -d '' item; do
+        rel_path="${item#"$src_dir"/}"
+        link_config "$item" "$dest_dir/$rel_path"
+    done < <(find "$src_dir" "$@" -print0 | sort -z)
 }
 
 apply_dotfiles_symlinks() {
     log_step "Applying Dotfiles Symlinks"
 
-    # Hyprland & Terminals
-    link_config "$DOTFILES_DIR/hypr"               "$HOME/.config/hypr"
-    link_config "$DOTFILES_DIR/kitty"              "$HOME/.config/kitty"
-    link_config "$DOTFILES_DIR/foot/foot.ini"      "$HOME/.config/foot/foot.ini"
-    link_config "$DOTFILES_DIR/xdg-terminals.list" "$HOME/.config/xdg-terminals.list"
+    # Home dotfiles (~/.zshrc, ~/.bashrc, etc.)
+    link_children "$HOME_DIR" "$HOME" -mindepth 1 -maxdepth 1
 
-    # Dev Tools, Git, MIME & Autostart
-    link_config "$DOTFILES_DIR/git/config"                     "$HOME/.config/git/config"
-    link_config "$DOTFILES_DIR/lazygit"                        "$HOME/.config/lazygit"
-    link_config "$DOTFILES_DIR/neovim"                         "$HOME/.config/nvim"
-    link_config "$DOTFILES_DIR/starship.toml"                  "$HOME/.config/starship.toml"
-    link_config "$DOTFILES_DIR/mimeapps.list"                  "$HOME/.config/mimeapps.list"
-    link_config "$DOTFILES_DIR/applications/Zoom.desktop"      "$HOME/.local/share/applications/Zoom.desktop"
-    link_config "$DOTFILES_DIR/autostart/FDM.desktop"          "$HOME/.config/autostart/FDM.desktop"
-    link_config "$DOTFILES_DIR/autostart/com.onepassword.OnePassword.desktop" \
-        "$HOME/.config/autostart/com.onepassword.OnePassword.desktop"
+    # XDG config directories & top-level files (~/.config/*)
+    # Exclude merge-managed directories (autostart, omarchy) so system/3rd-party entries stay intact.
+    link_children "$CONFIG_DIR" "$HOME/.config" -mindepth 1 -maxdepth 1 ! -name autostart ! -name omarchy
 
-    # Fcitx5 (US + OpenBangla)
-    link_config "$DOTFILES_DIR/fcitx5/config"  "$HOME/.config/fcitx5/config"
-    link_config "$DOTFILES_DIR/fcitx5/profile" "$HOME/.config/fcitx5/profile"
-    for conf_file in "$DOTFILES_DIR/fcitx5/conf"/*.conf; do
-        [[ -f "$conf_file" ]] || continue
-        link_config "$conf_file" "$HOME/.config/fcitx5/conf/$(basename "$conf_file")"
-    done
+    # Autostart entries (merged into ~/.config/autostart/)
+    link_children "$CONFIG_DIR/autostart" "$HOME/.config/autostart" -mindepth 1 -maxdepth 1
 
-    # Omarchy 4 Shell, Controls, Defaults & Hooks
-    link_config "$DOTFILES_DIR/omarchy/shell.json"       "$HOME/.config/omarchy/shell.json"
-    link_config "$DOTFILES_DIR/omarchy/shell.toml"       "$HOME/.config/omarchy/shell.toml"
-    link_config "$DOTFILES_DIR/omarchy/omacontrol.json"  "$HOME/.config/omarchy/omacontrol.json"
-    link_config "$DOTFILES_DIR/omarchy/defaults/agent"     "$HOME/.config/omarchy/defaults/agent"
-    link_config "$DOTFILES_DIR/omarchy/defaults/dictation" "$HOME/.config/omarchy/defaults/dictation"
-    link_config "$DOTFILES_DIR/omarchy/hooks/post-update.d/update-center-refresh.hook" \
-        "$HOME/.config/omarchy/hooks/post-update.d/update-center-refresh.hook"
-    link_config "$DOTFILES_DIR/omarchy/hooks/theme-set.d/10-owe-sync" \
-        "$HOME/.config/omarchy/hooks/theme-set.d/10-owe-sync"
+    # Omarchy 4 config, defaults, hooks & custom plugins (merged into ~/.config/omarchy/)
+    link_children "$CONFIG_DIR/omarchy"          "$HOME/.config/omarchy"          -mindepth 1 -maxdepth 1 -type f
+    link_children "$CONFIG_DIR/omarchy/defaults" "$HOME/.config/omarchy/defaults" -mindepth 1 -maxdepth 1 -type f
+    link_children "$CONFIG_DIR/omarchy/hooks"    "$HOME/.config/omarchy/hooks"    -mindepth 2 -maxdepth 2 -type f
+    link_children "$CONFIG_DIR/omarchy/plugins"  "$HOME/.config/omarchy/plugins"  -mindepth 1 -maxdepth 1 -type d
 
-    # Custom Omarchy Shell Plugins (rafi.*)
-    if [[ -d "$DOTFILES_DIR/omarchy/plugins" ]]; then
-        for plugin_dir in "$DOTFILES_DIR/omarchy/plugins"/rafi.*; do
-            [[ -d "$plugin_dir" ]] || continue
-            link_config "$plugin_dir" "$HOME/.config/omarchy/plugins/$(basename "$plugin_dir")"
-        done
+    # Local user data & scripts (~/.local/share/*, ~/.local/bin/*)
+    link_children "$LOCAL_DIR/share" "$HOME/.local/share" -mindepth 2 -maxdepth 2
+    link_children "$LOCAL_DIR/bin"   "$HOME/.local/bin"   -mindepth 1 -maxdepth 1
+
+    if [[ -n "$BACKUP_DIR" ]]; then
+        log_info "Backed up replaced configs to: $BACKUP_DIR"
     fi
+}
 
-    # Shells
-    link_config "$SCRIPTS_DIR/zshrc"  "$HOME/.zshrc"
-    link_config "$SCRIPTS_DIR/bashrc" "$HOME/.bashrc"
-
+ensure_default_shell() {
     if [[ "$SHELL" != */zsh ]] && command_exists zsh; then
         log_info "Changing default shell to Zsh..."
         sudo chsh -s "$(which zsh)" "$USER"
@@ -409,7 +411,7 @@ apply_workspace_controls() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 7. Post-Installation Setup (Node, PHP, Oh-My-Zsh)
+# 7. Post-Installation Setup (Node, PHP, Zinit)
 # ─────────────────────────────────────────────────────────────────────────────
 
 post_installation_runtimes() {
@@ -447,44 +449,58 @@ post_installation_runtimes() {
         fi
     fi
 
-    if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
-        log_info "Installing Oh-My-Zsh..."
-        RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+    local zinit_home="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+    if [[ ! -f "$zinit_home/zinit.zsh" ]]; then
+        log_info "Installing Zinit plugin manager..."
+        mkdir -p "$(dirname "$zinit_home")"
+        git clone --depth=1 https://github.com/zdharma-continuum/zinit.git "$zinit_home"
+        log_success "Zinit installed!"
+    else
+        log_success "Zinit already installed"
     fi
-
-    local zsh_custom_plugins="$HOME/.oh-my-zsh/custom/plugins"
-    mkdir -p "$zsh_custom_plugins"
-    [[ -d "$zsh_custom_plugins/zsh-autosuggestions" ]] || \
-        git clone https://github.com/zsh-users/zsh-autosuggestions "$zsh_custom_plugins/zsh-autosuggestions"
-    [[ -d "$zsh_custom_plugins/zsh-syntax-highlighting" ]] || \
-        git clone https://github.com/zsh-users/zsh-syntax-highlighting "$zsh_custom_plugins/zsh-syntax-highlighting"
-    [[ -d "$zsh_custom_plugins/zsh-history-substring-search" ]] || \
-        git clone https://github.com/zsh-users/zsh-history-substring-search "$zsh_custom_plugins/zsh-history-substring-search"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
+LINK_ONLY=false
 SKIP_OMARCHY=false
 SKIP_PACKAGES=false
+NO_RELOAD=false
 
 parse_args() {
     while [[ "$#" -gt 0 ]]; do
         case $1 in
+            -l|--link|--link-only|--only-links) LINK_ONLY=true ;;
             --skip-omarchy) SKIP_OMARCHY=true ;;
             --skip-packages) SKIP_PACKAGES=true ;;
+            --no-reload) NO_RELOAD=true ;;
             -h|--help)
-                echo "Usage: ./setup.sh [options]"
+                echo "Usage: ./install.sh [options]"
                 echo "Options:"
+                echo "  -l, --link       Only symlink dotfiles and reload Hyprland/Omarchy shell"
                 echo "  --skip-omarchy   Skip Omarchy installation/bootstrapping"
                 echo "  --skip-packages  Skip custom system package restoration via yay"
+                echo "  --no-reload      Skip reloading Hyprland and Omarchy shell"
                 exit 0
                 ;;
             *) echo "Unknown parameter: $1"; exit 1 ;;
         esac
         shift
     done
+}
+
+reload_session() {
+    if [[ "$NO_RELOAD" == "true" ]] || [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        return 0
+    fi
+    if command_exists hyprctl; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+    if command_exists omarchy; then
+        timeout 10 omarchy restart shell >/dev/null 2>&1 || true
+    fi
 }
 
 main() {
@@ -495,6 +511,17 @@ main() {
     echo -e "${CYAN}║         Unified Omarchy 4 & Dotfiles Setup Script            ║${NC}"
     echo -e "${CYAN}╚══════════════════════════════════════════════════════════════╝${NC}"
     echo ""
+
+    if [[ "$LINK_ONLY" == "true" ]]; then
+        if [[ $EUID -eq 0 ]]; then
+            log_error "Please do not run this script as root/sudo directly. Run it as a regular user."
+            exit 1
+        fi
+        apply_dotfiles_symlinks
+        reload_session
+        log_success "Dotfiles symlinked!"
+        exit 0
+    fi
 
     preflight_checks
 
@@ -518,19 +545,14 @@ main() {
     fi
 
     apply_dotfiles_symlinks
+    ensure_default_shell
 
     if [[ "$SKIP_OMARCHY" != "true" ]]; then
         apply_workspace_controls
     fi
 
     post_installation_runtimes
-
-    if command_exists hyprctl; then
-        hyprctl reload >/dev/null 2>&1 || true
-    fi
-    if command_exists omarchy; then
-        omarchy restart shell >/dev/null 2>&1 || true
-    fi
+    reload_session
 
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════════════════════════${NC}"

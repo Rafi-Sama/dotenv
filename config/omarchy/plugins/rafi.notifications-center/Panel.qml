@@ -33,11 +33,13 @@ Panel {
   readonly property color surface: Commons.Color.popups.background
   readonly property color accent: Commons.Color.accent
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
-  readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.58)
-  readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.04)
-  readonly property color cardHoverBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.08)
+  readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.56)
+  readonly property color sectionColor: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.72)
+  readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.045)
+  readonly property color cardHoverBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.085)
   readonly property color cardBorder: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.09)
   readonly property color tileBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.10)
+  readonly property color tileText: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.78)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   readonly property string homeDir: Quickshell.env("HOME")
@@ -59,6 +61,9 @@ Panel {
 
   property bool searchOpen: false
   property string searchQuery: ""
+  property int selectedIndex: 0
+  property int hoveredIndex: -1
+  readonly property int activeIndex: hoveredIndex >= 0 ? hoveredIndex : selectedIndex
   property double nowMs: Date.now()
   property double lastLocalDndAtMs: 0
   property bool dndSyncQueued: false
@@ -104,6 +109,15 @@ Panel {
     return combined.slice(0, 80)
   }
 
+  onVisibleItemsChanged: {
+    if (visibleItems.length === 0) {
+      selectedIndex = 0
+      hoveredIndex = -1
+    } else if (selectedIndex >= visibleItems.length) {
+      selectedIndex = visibleItems.length - 1
+    }
+  }
+
   readonly property var groupedSections: {
     var items = visibleItems
     if (!items || items.length === 0) return []
@@ -129,7 +143,7 @@ Panel {
         groupMap[label] = grp
         groups.push(grp)
       }
-      groupMap[label].items.push(item)
+      groupMap[label].items.push({ row: item, flatIndex: i })
     }
     return groups
   }
@@ -395,6 +409,8 @@ Panel {
   onOpenedChanged: {
     nowMs = Date.now()
     if (opened) {
+      selectedIndex = 0
+      hoveredIndex = -1
       reloadFiles()
     } else {
       // Mark notifications seen once the user closes the panel after reading them
@@ -407,6 +423,7 @@ Panel {
       }
       searchOpen = false
       searchQuery = ""
+      hoveredIndex = -1
     }
   }
 
@@ -578,12 +595,79 @@ Panel {
     open: root.opened
     focusTarget: panel.loadedContent
     contentWidth: panel.fittedContentWidth(Style.space(396))
-    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
+    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(660))
 
     content: PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
       implicitHeight: headerCol.implicitHeight + Style.space(8) + listArea.height
+
+      function moveSelection(delta) {
+        var count = root.visibleItems.length
+        if (count === 0) return
+        var base = root.activeIndex >= 0 ? root.activeIndex : 0
+        var next = Math.max(0, Math.min(count - 1, base + delta))
+        moveGate.reset()
+        root.selectedIndex = next
+        root.hoveredIndex = -1
+        ensureSelectedVisible(next)
+      }
+
+      function ensureSelectedVisible(idx) {
+        for (var g = 0; g < groupRepeater.count; g++) {
+          var groupCol = groupRepeater.itemAt(g)
+          if (!groupCol) continue
+          for (var c = 0; c < groupCol.cardRepeater.count; c++) {
+            var card = groupCol.cardRepeater.itemAt(c)
+            if (!card || card.itemIndex !== idx) continue
+            var pos = card.mapToItem(sectionsCol, 0, 0)
+            var topY = pos.y
+            var botY = topY + card.height
+            if (topY < listFlick.contentY) {
+              listFlick.contentY = Math.max(0, topY - Style.space(6))
+            } else if (botY > listFlick.contentY + listFlick.height) {
+              listFlick.contentY = Math.min(Math.max(0, listFlick.contentHeight - listFlick.height), botY - listFlick.height + Style.space(6))
+            }
+            return
+          }
+        }
+      }
+
+      Keys.onPressed: function(event) {
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
+          root.searchOpen = !root.searchOpen
+          if (root.searchOpen) Qt.callLater(function() { searchInput.forceActiveFocus() })
+          else root.searchQuery = ""
+          event.accepted = true
+          return
+        }
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_L) {
+          root.clearAll()
+          event.accepted = true
+          return
+        }
+        if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
+          moveSelection(-1)
+          event.accepted = true
+        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
+          moveSelection(1)
+          event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          var items = root.visibleItems
+          var idx = root.activeIndex
+          if (idx >= 0 && idx < items.length) root.activateNotification(items[idx])
+          event.accepted = true
+        } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace || event.key === Qt.Key_X) {
+          if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Delete) {
+            root.clearAll()
+          } else {
+            var list = root.visibleItems
+            var targetIdx = root.activeIndex
+            if (targetIdx >= 0 && targetIdx < list.length) root.dismissNotification(list[targetIdx].key)
+          }
+          event.accepted = true
+        }
+      }
 
       onCloseRequested: {
         if (root.searchOpen) {
@@ -595,6 +679,7 @@ Panel {
       }
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
+      // ---- Header + Optional Search Bar ----
       Column {
         id: headerCol
         anchors.top: parent.top
@@ -602,7 +687,6 @@ Panel {
         anchors.right: parent.right
         spacing: Style.space(8)
 
-        // ---- Header Row ----
         Item {
           width: parent.width
           implicitHeight: Math.max(headerTitle.implicitHeight, headerControls.implicitHeight)
@@ -653,7 +737,7 @@ Panel {
             Rectangle {
               implicitWidth: clearLabel.implicitWidth + Style.space(10)
               implicitHeight: Style.space(22)
-              radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(4)
+              radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
               color: clearMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08) : "transparent"
               anchors.verticalCenter: parent.verticalCenter
 
@@ -678,12 +762,12 @@ Panel {
           }
         }
 
-        // ---- Optional Search Bar ----
         Rectangle {
+          id: searchBar
           visible: root.searchOpen
           width: parent.width
           height: Style.space(30)
-          radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(5)
+          radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(6)) : Style.space(6)
           color: root.cardBg
           border.width: 1
           border.color: searchInput.activeFocus ? root.accent : root.cardBorder
@@ -726,9 +810,12 @@ Panel {
         anchors.topMargin: Style.space(8)
         anchors.left: parent.left
         anchors.right: parent.right
-        readonly property real maxListHeight: Math.max(Style.space(180), panel.availableCardHeight - panel.verticalContentInset - headerCol.implicitHeight - Style.space(8))
+        readonly property real maxListHeight: Math.max(
+          Style.space(180),
+          Math.min(Style.space(660), panel.availableCardHeight) - panel.verticalContentInset - headerCol.implicitHeight - Style.space(8)
+        )
         height: root.groupedSections.length === 0
-          ? Style.space(120)
+          ? Style.space(140)
           : Math.min(listFlick.contentHeight, maxListHeight)
 
         // Empty state
@@ -755,6 +842,17 @@ Panel {
           }
         }
 
+        PointerMoveGate {
+          id: moveGate
+          referenceItem: listArea
+        }
+
+        WheelScroll {
+          flickable: listFlick
+          stepHeight: Style.space(76)
+          gate: moveGate
+        }
+
         Flickable {
           id: listFlick
           visible: root.groupedSections.length > 0
@@ -766,57 +864,97 @@ Panel {
           interactive: contentHeight > height
 
           ScrollBar.vertical: ScrollBar {
-            policy: listFlick.contentHeight > listFlick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+            policy: ScrollBar.AlwaysOff
           }
 
           Column {
             id: sectionsCol
             width: listFlick.width
-            spacing: Style.space(10)
+            spacing: Style.space(14)
 
             Repeater {
+              id: groupRepeater
               model: root.groupedSections
 
               Column {
+                id: groupCol
                 required property var modelData
+                property alias cardRepeater: cardsRepeater
                 width: sectionsCol.width
-                spacing: Style.space(6)
+                spacing: Style.space(8)
 
                 Text {
                   width: parent.width
                   textFormat: Text.PlainText
-                  text: String(modelData.label || "")
-                  color: root.muted
+                  text: String(groupCol.modelData.label || "")
+                  color: root.sectionColor
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
+                  font.bold: true
                   font.letterSpacing: 0.9
                 }
 
                 Repeater {
-                  model: modelData.items || []
+                  id: cardsRepeater
+                  model: groupCol.modelData.items || []
 
                   Rectangle {
                     id: cardRect
                     required property var modelData
 
-                    readonly property string resolvedIcon: root.resolveAppIcon(modelData)
-                    readonly property string imgUrl: root.previewImageUrl(modelData)
-                    readonly property string cleanBody: root.stripMarkup(modelData.body)
-                    readonly property bool isUnread: (Number(modelData.ts) || 0) > root.seenTs
+                    readonly property var itemData: modelData.row
+                    readonly property int itemIndex: Number(modelData.flatIndex)
+                    readonly property string resolvedIcon: root.resolveAppIcon(itemData)
+                    readonly property bool hasLoadedIcon: resolvedIcon !== "" && iconImg.status === Image.Ready
+                    readonly property string imgUrl: root.previewImageUrl(itemData)
+                    readonly property string cleanBody: root.stripMarkup(itemData.body)
+                    readonly property bool isUrgent: Number(itemData.urgency) === 2
+                    readonly property bool isHighlighted: itemIndex === root.activeIndex
 
                     width: sectionsCol.width
-                    implicitHeight: cardRow.implicitHeight + Style.space(16)
-                    radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(6)
-                    color: cardMouse.containsMouse ? root.cardHoverBg : root.cardBg
-                    border.width: 1
-                    border.color: root.cardBorder
+                    implicitHeight: cardRow.implicitHeight + Style.space(20)
+                    radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(10)) : Style.space(8)
+                    color: isHighlighted ? root.cardHoverBg : root.cardBg
+                    border.width: isHighlighted ? Math.max(1, Math.round(Style.spaceReal(1.5))) : 0
+                    border.color: isHighlighted ? root.accent : "transparent"
 
                     MouseArea {
                       id: cardMouse
                       anchors.fill: parent
                       hoverEnabled: true
+                      acceptedButtons: Qt.LeftButton | Qt.RightButton
                       cursorShape: Qt.PointingHandCursor
-                      onClicked: root.activateNotification(cardRect.modelData)
+                      onPositionChanged: function(mouse) {
+                        if (!moveGate.moved(cardMouse, mouse)) return
+                        if (root.hoveredIndex !== cardRect.itemIndex) {
+                          root.hoveredIndex = cardRect.itemIndex
+                          root.selectedIndex = cardRect.itemIndex
+                        }
+                      }
+                      onExited: {
+                        if (root.hoveredIndex === cardRect.itemIndex && !dismissMouse.containsMouse) root.hoveredIndex = -1
+                      }
+                      onClicked: function(mouse) {
+                        if (mouse.button === Qt.RightButton) {
+                          root.dismissNotification(cardRect.itemData.key)
+                        } else {
+                          root.activateNotification(cardRect.itemData)
+                        }
+                      }
+                    }
+
+                    // Urgent / critical left accent bar
+                    Rectangle {
+                      visible: cardRect.isUrgent
+                      width: Style.space(3)
+                      radius: width / 2
+                      color: root.urgent
+                      anchors.left: parent.left
+                      anchors.leftMargin: Style.space(7)
+                      anchors.top: parent.top
+                      anchors.bottom: parent.bottom
+                      anchors.topMargin: Style.space(8)
+                      anchors.bottomMargin: Style.space(8)
                     }
 
                     Row {
@@ -824,31 +962,25 @@ Panel {
                       anchors.left: parent.left
                       anchors.right: parent.right
                       anchors.top: parent.top
-                      anchors.margins: Style.space(8)
-                      spacing: Style.space(8)
+                      anchors.topMargin: Style.space(10)
+                      anchors.leftMargin: cardRect.isUrgent ? Style.space(16) : Style.space(12)
+                      anchors.rightMargin: Style.space(12)
+                      spacing: Style.space(12)
 
-                      // Unread / recent accent dot
-                      Rectangle {
-                        width: Style.space(5)
-                        height: Style.space(5)
-                        radius: width / 2
-                        color: root.accent
-                        opacity: cardRect.isUnread ? 1.0 : 0.72
-                        y: Math.round((iconTile.height - height) / 2)
-                      }
-
-                      // App icon / glyph tile
+                      // App icon / letter tile
                       Rectangle {
                         id: iconTile
-                        width: Style.space(30)
-                        height: Style.space(30)
+                        width: Style.space(32)
+                        height: Style.space(32)
+                        y: Math.max(0, Math.round((textCol.height - height) / 2))
                         radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(6)) : Style.space(6)
-                        color: cardRect.resolvedIcon !== "" ? "transparent" : root.tileBg
+                        color: cardRect.hasLoadedIcon ? "transparent" : root.tileBg
                         clip: true
 
                         Image {
+                          id: iconImg
                           anchors.fill: parent
-                          visible: cardRect.resolvedIcon !== "" && status === Image.Ready
+                          visible: cardRect.hasLoadedIcon
                           source: cardRect.resolvedIcon
                           sourceSize.width: Math.max(32, Math.round(iconTile.width * 2))
                           sourceSize.height: Math.max(32, Math.round(iconTile.height * 2))
@@ -859,55 +991,93 @@ Panel {
 
                         Text {
                           anchors.centerIn: parent
-                          visible: cardRect.resolvedIcon === ""
+                          visible: !cardRect.hasLoadedIcon
                           textFormat: Text.PlainText
-                          text: String(cardRect.modelData.glyph || "") !== ""
-                            ? String(cardRect.modelData.glyph)
-                            : root.fallbackChar(cardRect.modelData)
-                          color: root.foreground
+                          text: String(cardRect.itemData.glyph || "") !== ""
+                            ? String(cardRect.itemData.glyph)
+                            : root.fallbackChar(cardRect.itemData)
+                          color: root.tileText
                           font.family: root.fontFamily
                           font.pixelSize: Style.font.subtitle
+                          font.weight: Font.DemiBold
                         }
                       }
 
                       // Text + Optional Screenshot Preview
                       Column {
-                        width: Math.max(40, parent.width - Style.space(5) - iconTile.width - parent.spacing * 2)
-                        spacing: Style.space(3)
+                        id: textCol
+                        width: Math.max(40, parent.width - iconTile.width - parent.spacing)
+                        spacing: Style.space(2)
 
-                        Row {
+                        Item {
                           width: parent.width
-                          spacing: Style.space(6)
+                          height: Math.max(sourceText.implicitHeight, rightMeta.height)
 
                           Text {
+                            id: sourceText
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(30, parent.width - rightMeta.width - Style.space(8))
                             textFormat: Text.PlainText
-                            text: root.sourceLabel(cardRect.modelData)
+                            text: root.sourceLabel(cardRect.itemData)
                             color: root.muted
                             font.family: root.fontFamily
-                            font.pixelSize: Style.font.caption
+                            font.pixelSize: Style.font.bodySmall
                             elide: Text.ElideRight
-                            width: Math.max(30, parent.width - timeText.implicitWidth - parent.spacing)
-                            anchors.verticalCenter: parent.verticalCenter
                           }
 
-                          Text {
-                            id: timeText
-                            textFormat: Text.PlainText
-                            text: root.formatTimestamp(cardRect.modelData.ts)
-                            color: root.muted
-                            font.family: root.fontFamily
-                            font.pixelSize: Style.font.caption
+                          Item {
+                            id: rightMeta
+                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(timeText.implicitWidth, closeGlyph.implicitWidth + Style.space(4))
+                            height: Math.max(timeText.implicitHeight, closeGlyph.implicitHeight)
+
+                            Text {
+                              id: timeText
+                              anchors.right: parent.right
+                              anchors.verticalCenter: parent.verticalCenter
+                              textFormat: Text.PlainText
+                              text: root.formatTimestamp(cardRect.itemData.ts)
+                              color: root.muted
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.bodySmall
+                              opacity: (cardMouse.containsMouse || dismissMouse.containsMouse) ? 0 : 1
+                              Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+                            }
+
+                            Text {
+                              id: closeGlyph
+                              anchors.right: parent.right
+                              anchors.verticalCenter: parent.verticalCenter
+                              textFormat: Text.PlainText
+                              text: "✕"
+                              color: dismissMouse.containsMouse ? root.foreground : root.muted
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.bodySmall
+                              opacity: (cardMouse.containsMouse || dismissMouse.containsMouse) ? 1 : 0
+                              Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+                            }
+
+                            MouseArea {
+                              id: dismissMouse
+                              anchors.fill: parent
+                              anchors.margins: -Style.space(4)
+                              hoverEnabled: true
+                              enabled: cardMouse.containsMouse || containsMouse
+                              cursorShape: Qt.PointingHandCursor
+                              onClicked: root.dismissNotification(cardRect.itemData.key)
+                            }
                           }
                         }
 
                         Text {
                           width: parent.width
                           textFormat: Text.PlainText
-                          text: String(cardRect.modelData.summary || "")
+                          text: String(cardRect.itemData.summary || "")
                           color: root.foreground
                           font.family: root.fontFamily
-                          font.pixelSize: Style.font.bodySmall
+                          font.pixelSize: Style.font.subtitle
                           font.bold: true
                           wrapMode: Text.Wrap
                           maximumLineCount: 2
@@ -921,9 +1091,9 @@ Panel {
                           text: cardRect.cleanBody
                           color: root.muted
                           font.family: root.fontFamily
-                          font.pixelSize: Style.font.caption
+                          font.pixelSize: Style.font.bodySmall
                           wrapMode: Text.Wrap
-                          maximumLineCount: 3
+                          maximumLineCount: 2
                           elide: Text.ElideRight
                         }
 
@@ -948,40 +1118,25 @@ Panel {
                         }
                       }
                     }
-
-                    // Subtle dismiss button on hover
-                    Rectangle {
-                      visible: cardMouse.containsMouse || dismissMouse.containsMouse
-                      width: Style.space(18)
-                      height: Style.space(18)
-                      radius: width / 2
-                      color: dismissMouse.containsMouse ? root.urgent : Qt.rgba(root.surface.r, root.surface.g, root.surface.b, 0.85)
-                      anchors.top: parent.top
-                      anchors.right: parent.right
-                      anchors.margins: Style.space(4)
-
-                      Text {
-                        anchors.centerIn: parent
-                        textFormat: Text.PlainText
-                        text: "×"
-                        color: root.foreground
-                        font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
-                        font.bold: true
-                      }
-
-                      MouseArea {
-                        id: dismissMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.dismissNotification(cardRect.modelData.key)
-                      }
-                    }
                   }
                 }
               }
             }
+          }
+        }
+
+        // Bottom scroll fade matching the list mist
+        Rectangle {
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          height: Style.space(56)
+          z: 5
+          visible: listFlick.visible && listFlick.contentHeight > listFlick.height && (listFlick.contentY + listFlick.height) < (listFlick.contentHeight - 2)
+          gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(root.surface.r, root.surface.g, root.surface.b, 0.0) }
+            GradientStop { position: 0.55; color: Qt.rgba(root.surface.r, root.surface.g, root.surface.b, 0.65) }
+            GradientStop { position: 1.0; color: Qt.rgba(root.surface.r, root.surface.g, root.surface.b, 0.98) }
           }
         }
       }

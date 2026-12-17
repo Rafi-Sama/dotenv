@@ -5,7 +5,7 @@
   "group.today": "TODAY",
   "group.yesterday": "YESTERDAY",
   "time.now": "now",
-  "time.minutesAgo": "%1m ago",
+  "time.minutesAgo": "%1m",
   "empty.none": "No notifications",
   "empty.noMatches": "No matching notifications",
   "tooltip.normal": "Notifications",
