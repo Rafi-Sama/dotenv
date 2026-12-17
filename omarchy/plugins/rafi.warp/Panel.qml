@@ -27,11 +27,11 @@ Panel {
     directory: Qt.resolvedUrl("i18n")
   }
 
-  readonly property color foreground: Color.popups.text
-  readonly property color surface: Color.popups.background
-  readonly property color accent: Color.accent
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
-  readonly property color warning: Color.warning
+  readonly property color foreground: Commons.Color.popups.text
+  readonly property color surface: Commons.Color.popups.background
+  readonly property color accent: Commons.Color.accent
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
+  readonly property color warning: Commons.Color.warning
   readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.62)
   readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.035)
   readonly property color cardBorder: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.12)
@@ -79,7 +79,7 @@ Panel {
 
   FileView {
     id: themeGreenFile
-    path: Color.currentThemePath + "/colors.toml"
+    path: Commons.Color.currentThemePath + "/colors.toml"
     watchChanges: true
     printErrors: false
     onLoaded: root.parseThemeGreen(text())
@@ -87,7 +87,7 @@ Panel {
   }
 
   Connections {
-    target: Color
+    target: Commons.Color
     function onForegroundChanged() { themeGreenFile.reload() }
     function onAccentChanged() { themeGreenFile.reload() }
   }

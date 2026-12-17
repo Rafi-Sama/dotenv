@@ -39,17 +39,17 @@ Panel {
     directory: Qt.resolvedUrl("i18n")
   }
 
-  readonly property color foreground: Color.popups.text
-  readonly property color surface: Color.popups.background
+  readonly property color foreground: Commons.Color.popups.text
+  readonly property color surface: Commons.Color.popups.background
   readonly property color accent: {
     if (accentPreset === "blue") return "#72a8e8"
     if (accentPreset === "green") return netDownColor
     if (accentPreset === "purple") return themePurple
     if (accentPreset === "red") return urgent
-    return Color.accent
+    return Commons.Color.accent
   }
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
-  readonly property color warning: Color.warning
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
+  readonly property color warning: Commons.Color.warning
   readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.62)
   readonly property color dim: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.45)
   readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.035)
@@ -72,7 +72,7 @@ Panel {
 
   FileView {
     id: themeGreenFile
-    path: Color.currentThemePath + "/colors.toml"
+    path: Commons.Color.currentThemePath + "/colors.toml"
     watchChanges: true
     printErrors: false
     onLoaded: root.parseThemeColors(text())
@@ -80,7 +80,7 @@ Panel {
   }
 
   Connections {
-    target: Color
+    target: Commons.Color
     function onForegroundChanged() { themeGreenFile.reload() }
     function onAccentChanged() { themeGreenFile.reload() }
   }
@@ -978,7 +978,7 @@ Panel {
         Text {
           textFormat: Text.PlainText
           text: "󰢮"
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: barButton.fontFamily
           font.pixelSize: Style.bar.iconFont
           anchors.verticalCenter: parent.verticalCenter
@@ -2717,7 +2717,7 @@ Panel {
             label: strings.t("settings.accent")
             Row {
               spacing: Style.space(6)
-              AccentSwatch { swatchColor: Color.accent; active: root.accentPreset === "orange"; onClicked: root.updateSetting("accentPreset", "orange") }
+              AccentSwatch { swatchColor: Commons.Color.accent; active: root.accentPreset === "orange"; onClicked: root.updateSetting("accentPreset", "orange") }
               AccentSwatch { swatchColor: root.barBlueColor; active: root.accentPreset === "blue"; onClicked: root.updateSetting("accentPreset", "blue") }
               AccentSwatch { swatchColor: root.netDownColor; active: root.accentPreset === "green"; onClicked: root.updateSetting("accentPreset", "green") }
               AccentSwatch { swatchColor: root.themePurple; active: root.accentPreset === "purple"; onClicked: root.updateSetting("accentPreset", "purple") }

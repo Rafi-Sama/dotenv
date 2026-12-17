@@ -16,6 +16,9 @@ plugins=(
 
 source $ZSH/oh-my-zsh.sh
 
+# Prompt: show system@user (hostname@username) with robbyrussell theme
+PROMPT="%{$fg_bold[magenta]%}%m@%n%{$reset_color%} ${PROMPT}"
+
 # ─────────────────────────────────────────────
 # Aliases
 # ─────────────────────────────────────────────

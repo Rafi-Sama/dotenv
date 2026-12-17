@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
@@ -8,10 +9,10 @@ Item {
   property string percentText: "—"
   property string subText: ""
   property real value: 0
-  property color accentColor: Color.accent
-  property color trackColor: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.14)
-  property color foreground: Color.popups.text
-  property color muted: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.65)
+  property color accentColor: Commons.Color.accent
+  property color trackColor: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.14)
+  property color foreground: Commons.Color.popups.text
+  property color muted: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.65)
   property color subColor: muted
   property string fontFamily: Style.font.family
   property bool active: true

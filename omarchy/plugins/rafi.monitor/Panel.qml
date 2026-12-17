@@ -14,9 +14,9 @@ Panel {
   ipcTarget: "omarchy.monitor"
   manageIpc: false
 
-  readonly property color foreground: Color.popups.text
-  readonly property color surface: Color.popups.background
-  readonly property color accent: Color.accent
+  readonly property color foreground: Commons.Color.popups.text
+  readonly property color surface: Commons.Color.popups.background
+  readonly property color accent: Commons.Color.accent
   readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.58)
   readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.035)
   readonly property color cardBorder: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.12)
@@ -516,7 +516,7 @@ Panel {
           implicitWidth: idCol.implicitWidth + Style.space(36)
           implicitHeight: idCol.implicitHeight + Style.space(22)
           radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(8)
-          color: Color.popups.background
+          color: Commons.Color.popups.background
           borderSpec: Border.surfaceSpec("popups", "border", root.accent, Math.max(2, Style.space(2)))
 
           Column {

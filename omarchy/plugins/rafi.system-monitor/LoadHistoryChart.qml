@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
@@ -15,8 +16,8 @@ Item {
   property real fillTopAlpha: 0.22
   property real fillBottomAlpha: 0.04
   property real lineWidth: Style.spaceReal(1.6)
-  property color accentColor: Color.accent
-  property color gridColor: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.08)
+  property color accentColor: Commons.Color.accent
+  property color gridColor: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08)
   property bool active: true
 
   implicitHeight: Style.space(32)

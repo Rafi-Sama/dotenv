@@ -29,9 +29,9 @@ Panel {
     directory: Qt.resolvedUrl("i18n")
   }
 
-  readonly property color foreground: Color.popups.text
-  readonly property color surface: Color.popups.background
-  readonly property color accent: Color.accent
+  readonly property color foreground: Commons.Color.popups.text
+  readonly property color surface: Commons.Color.popups.background
+  readonly property color accent: Commons.Color.accent
   readonly property color muted: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.60)
   readonly property color dim: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.42)
   readonly property color cardBg: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.04)
