@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# Omarchy & Dotfiles Unified Setup Script
-# Fully automates installing Omarchy from the latest release, setting up the
-# custom Ayaka theme, restoring all custom application packages (browsers, 
-# web stack, databases), and safely linking your personal dotfiles.
+# Omarchy 4 & Dotfiles Unified Setup Script
+# Bootstraps Omarchy (Quattro+), restores packages, custom themes, Quickshell
+# plugins, system/user services, default apps, Superwhisper settings, and links
+# all personal dotfiles to match the current workspace.
 # ─────────────────────────────────────────────────────────────────────────────
 
 set -eEo pipefail
@@ -50,19 +50,6 @@ command_exists() {
     command -v "$1" >/dev/null 2>&1
 }
 
-run_cmd() {
-    local cmd=$1
-    shift
-    if "$cmd" "$@" 2>/dev/null; then
-        return 0
-    fi
-    if command_exists sudo; then
-        sudo "$cmd" "$@"
-    else
-        return 1
-    fi
-}
-
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. OS Detection & Preflight Checks
 # ─────────────────────────────────────────────────────────────────────────────
@@ -70,26 +57,23 @@ run_cmd() {
 preflight_checks() {
     log_step "Preflight & System Checks"
 
-    # Refuse to run as root directly (to avoid permissions mess-ups and makepkg block)
     if [[ $EUID -eq 0 ]]; then
-        log_error "Please do not run this script as root/sudo directly. Run it as a regular user; it will request sudo permissions when needed."
+        log_error "Please do not run this script as root/sudo directly. Run it as a regular user."
         exit 1
     fi
 
     if [[ ! -f /etc/arch-release ]]; then
-        log_error "This script is optimized for Arch Linux (Omarchy requirement). Exiting."
+        log_error "This script is designed for Arch Linux (Omarchy requirement). Exiting."
         exit 1
     fi
     log_success "Verified Arch Linux base."
 
-    # Make sure we have internet access
     if ! ping -c 1 -W 2 google.com >/dev/null 2>&1; then
         log_warning "No internet connection detected. Please connect to the internet to proceed."
         exit 1
     fi
     log_success "Internet connection active."
 
-    # Ensure base dependencies are pre-installed
     if ! command_exists curl || ! command_exists git || ! command_exists make; then
         log_info "Installing core requirements (curl, git, base-devel)..."
         sudo pacman -S --noconfirm --needed curl git base-devel
@@ -105,12 +89,11 @@ bootstrap_omarchy() {
     log_step "Bootstrapping Omarchy"
 
     if command_exists omarchy; then
-        log_success "Omarchy is already installed (CLI: $(which omarchy))"
+        log_success "Omarchy is already installed ($(omarchy version 2>/dev/null || which omarchy))"
         log_info "Updating system and Omarchy core..."
         omarchy update || log_warning "Failed to run omarchy update, continuing..."
     else
         log_info "Omarchy not detected. Starting fresh installation..."
-        # Download and execute the official Omarchy online installer
         bash -c "$(curl -fsSL https://omarchy.org/install)"
         log_success "Omarchy installed successfully!"
     fi
@@ -121,7 +104,7 @@ bootstrap_omarchy() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 install_custom_packages() {
-    log_step "Restoring Custom System & Web Stack Packages"
+    log_step "Restoring Custom System, Desktop & Dev Packages"
 
     local aur_helper="yay"
     if ! command_exists "$aur_helper"; then
@@ -135,17 +118,19 @@ install_custom_packages() {
             makepkg -si --noconfirm
         )
         rm -rf "$temp_dir"
-        log_success "AUR helper '$aur_helper' successfully bootstrapped!"
+        log_success "AUR helper '$aur_helper' bootstrapped!"
     fi
 
-    # Explicit list of custom applications, shells, PHP environment, docker, and tools
     local custom_packages=(
-        # Shell, Tooling & core runtimes
+        # Shell, Terminals & CLI Tooling
         zsh
+        tmux
+        kitty
+        foot
+        alacritty
         docker
         mise-bin
         jq
-        dnsmasq
         zoxide
         fzf
         fd
@@ -155,21 +140,43 @@ install_custom_packages() {
         fastfetch
         lazygit
         neovim
-        kitty
-        walker-bin
+        qrencode
 
-        # Fonts for terminal/Waybar
-        ttf-firacode-nerd
-        ttf-jetbrains-mono-nerd
-        
-        # Browsers & Runtimes
-        opera-gx
-        dotnet-runtime-9.0
-
-        # Dev Editors
+        # Coding Agents & IDEs
         visual-studio-code-bin
+        antigravity-ide
+        antigravity-cli
+        claude-code
+        openai-codex
+        opencode
 
-        # Web stack & Databases
+        # Fonts & Input Methods
+        ttf-firacode-nerd
+        ttf-jetbrains-mono-nerd-basic
+        fcitx5
+        fcitx5-gtk
+        fcitx5-qt
+        fcitx5-chewing
+        fcitx5-chinese-addons
+        fcitx5-hangul
+        fcitx5-mozc
+        openbangla-keyboard-fcitx-git
+
+        # Desktop Apps, Dictation, VPN & Wallpaper Engine
+        google-chrome
+        1password
+        1password-cli
+        obsidian
+        typora
+        telegram-desktop-bin
+        beekeeper-studio-bin
+        freedownloadmanager
+        superwhisper-bin
+        cloudflare-warp-bin
+        owe
+        owe-lockfeed
+
+        # Web Stack & Databases (on-demand services; not force-enabled at boot)
         nginx
         valkey
         mariadb
@@ -181,73 +188,85 @@ install_custom_packages() {
         composer
     )
 
-    log_info "Installing custom packages via $aur_helper (ensuring latest versions)..."
+    log_info "Installing custom packages via $aur_helper..."
     "$aur_helper" -S --noconfirm --needed "${custom_packages[@]}"
-    log_success "All custom packages successfully restored!"
+    log_success "All custom packages restored!"
 
-    # Initialize MariaDB database if it is not already initialized
     if [[ ! -d "/var/lib/mysql/mysql" ]]; then
         log_info "Initializing MariaDB system database tables..."
-        sudo mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql || log_warning "Failed to initialize MariaDB database automatically. You may need to run 'sudo mariadb-install-db' manually."
+        sudo mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql || \
+            log_warning "Failed to initialize MariaDB automatically. Run 'sudo mariadb-install-db' manually if needed."
     fi
 
-    # Enable and start required system services
-    log_info "Enabling system services..."
-    local services=(docker nginx valkey mariadb php-fpm)
-    for service in "${services[@]}"; do
-        if systemctl list-unit-files | grep -q "^${service}.service"; then
-            log_info "Enabling and starting service: $service"
-            sudo systemctl enable --now "$service"
-        else
-            log_warning "Service '$service' not found. Skipping service start."
+    # Enable active system services & timers (keep mariadb/nginx/valkey/php-fpm/docker manual per optimize-system.sh)
+    log_info "Enabling system services & maintenance timers..."
+    for unit in warp-svc.service paccache.timer fstrim.timer; do
+        if systemctl list-unit-files | grep -q "^${unit}"; then
+            sudo systemctl enable --now "$unit" || log_warning "Could not enable $unit"
         fi
     done
-    log_success "Services successfully activated!"
 
-    # Add current user to docker group
-    if command_exists docker; then
-        if ! groups "$USER" | grep -q "\bdocker\b"; then
-            log_info "Adding $USER to the docker group..."
-            sudo usermod -aG docker "$USER"
-            log_success "User successfully added to the docker group!"
+    # Enable user services matching current workspace
+    for user_unit in owed.service superwhisper.service warp-taskbar.service omarchy-fcitx5.service; do
+        if systemctl --user list-unit-files | grep -q "^${user_unit}"; then
+            systemctl --user enable --now "$user_unit" || log_warning "Could not enable user service $user_unit"
         fi
+    done
+
+    if command_exists docker && ! groups "$USER" | grep -q "\bdocker\b"; then
+        log_info "Adding $USER to the docker group..."
+        sudo usermod -aG docker "$USER"
+        log_success "User added to docker group!"
     fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. Restoring Custom Themes (Ayaka Theme)
+# 4. Restoring Custom Themes & Third-Party Omarchy Plugins
 # ─────────────────────────────────────────────────────────────────────────────
+
+clone_or_update_repo() {
+    local repo_url=$1
+    local dest_dir=$2
+    local label=$3
+
+    mkdir -p "$(dirname "$dest_dir")"
+    if [[ ! -d "$dest_dir" ]]; then
+        log_info "Cloning $label..."
+        git clone "$repo_url" "$dest_dir"
+        log_success "$label installed."
+    elif [[ -d "$dest_dir/.git" ]]; then
+        log_info "Updating $label..."
+        git -C "$dest_dir" pull --ff-only || log_warning "Failed to update $label, continuing..."
+    fi
+}
 
 setup_custom_themes() {
-    log_step "Configuring Custom Style & Themes"
+    log_step "Configuring Omarchy Themes"
 
     local theme_dir="$HOME/.config/omarchy/themes"
-    mkdir -p "$theme_dir"
+    clone_or_update_repo "https://github.com/abhijeet-swami/omarchy-ayaka-theme" "$theme_dir/ayaka" "Ayaka theme"
+    clone_or_update_repo "https://github.com/HANCORE-linux/omarchy-whitegold-theme" "$theme_dir/whitegold" "Whitegold theme"
 
-    if [[ ! -d "$theme_dir/ayaka" ]]; then
-        log_info "Cloning Ayaka theme from GitHub repository..."
-        git clone https://github.com/abhijeet-swami/omarchy-ayaka-theme "$theme_dir/ayaka"
-        log_success "Ayaka theme downloaded."
-    else
-        log_info "Updating Ayaka theme..."
-        (
-            cd "$theme_dir/ayaka"
-            git pull || log_warning "Failed to update Ayaka theme, continuing..."
-        )
-        log_success "Ayaka theme up to date."
-    fi
-
-    log_info "Activating active theme: Ayaka..."
     if command_exists omarchy; then
-        omarchy theme set ayaka
-        log_success "Theme 'Ayaka' activated!"
+        log_info "Setting active theme: Ristretto..."
+        omarchy theme set ristretto || log_warning "Could not set theme to ristretto."
     else
-        log_warning "Omarchy CLI not active, could not set theme to Ayaka."
+        log_warning "Omarchy CLI not active, skipping theme activation."
     fi
 }
 
+setup_third_party_plugins() {
+    log_step "Restoring Third-Party Omarchy Shell Plugins"
+
+    local plugins_dir="$HOME/.config/omarchy/plugins"
+    clone_or_update_repo "https://github.com/shrobin13/omarchy-global-window-tree.git" \
+        "$plugins_dir/io.github.shrobin13.global-window-tree" "Global Window Tree plugin"
+    clone_or_update_repo "https://github.com/twiking/omacontrol.git" \
+        "$plugins_dir/io.github.twiking.omacontrol" "OmaControl plugin"
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
-# 5. Creating Bulletproof Symlinks
+# 5. Creating Symlinks
 # ─────────────────────────────────────────────────────────────────────────────
 
 link_config() {
@@ -259,80 +278,143 @@ link_config() {
         return 1
     fi
 
-    if [[ -L "$dest" ]]; then
-        local current
-        current="$(readlink "$dest")"
-        if [[ "$current" == "$src" ]]; then
-            log_success "Already linked correctly: $dest"
-            return 0
-        fi
+    if [[ -L "$dest" ]] && [[ "$(readlink "$dest")" == "$src" ]]; then
+        log_success "Already linked: $dest"
+        return 0
     fi
 
-    # Ensure target parent directory exists
     local parent_dir
     parent_dir="$(dirname "$dest")"
-    if [[ ! -d "$parent_dir" ]]; then
-        mkdir -p "$parent_dir"
-    fi
+    mkdir -p "$parent_dir"
 
-    # Safe backup strategy: If target is a real folder/file, move to backup
     if [[ -e "$dest" ]] && [[ ! -L "$dest" ]]; then
         local backup_dest="${dest}.backup"
-        log_warning "Existing system directory/file found at $dest. Backing up to $backup_dest"
-        if [[ -e "$backup_dest" ]]; then
-            run_cmd rm -rf "$backup_dest"
-        fi
-        run_cmd mv "$dest" "$backup_dest"
+        log_warning "Existing config found at $dest. Backing up to $backup_dest"
+        rm -rf "$backup_dest"
+        mv "$dest" "$backup_dest"
     elif [[ -L "$dest" ]]; then
-        # If it is a symlink pointing elsewhere, delete it safely
-        log_info "Removing outdated symlink: $dest"
-        run_cmd rm -f "$dest"
+        log_info "Replacing outdated symlink: $dest"
+        rm -f "$dest"
     fi
 
     log_info "Linking $src -> $dest"
-    run_cmd ln -s "$src" "$dest"
-    log_success "Successfully linked: $(basename "$dest")"
+    ln -s "$src" "$dest"
+    log_success "Linked: $dest"
 }
 
 apply_dotfiles_symlinks() {
-    log_step "Applying Dotfiles Configurations & Symlinks"
+    log_step "Applying Dotfiles Symlinks"
 
-    # Standard configuration mappings
-    link_config "$DOTFILES_DIR/fastfetch"      "$HOME/.config/fastfetch"
-    link_config "$DOTFILES_DIR/hypr"           "$HOME/.config/hypr"
-    link_config "$DOTFILES_DIR/kitty"          "$HOME/.config/kitty"
-    link_config "$DOTFILES_DIR/lazygit"        "$HOME/.config/lazygit"
-    link_config "$DOTFILES_DIR/neovim"         "$HOME/.config/nvim"
-    link_config "$DOTFILES_DIR/starship.toml"  "$HOME/.config/starship.toml"
-    link_config "$DOTFILES_DIR/walker"         "$HOME/.config/walker"
-    link_config "$DOTFILES_DIR/waybar"         "$HOME/.config/waybar"
+    # Hyprland & Terminals
+    link_config "$DOTFILES_DIR/hypr"               "$HOME/.config/hypr"
+    link_config "$DOTFILES_DIR/kitty"              "$HOME/.config/kitty"
+    link_config "$DOTFILES_DIR/foot/foot.ini"      "$HOME/.config/foot/foot.ini"
+    link_config "$DOTFILES_DIR/xdg-terminals.list" "$HOME/.config/xdg-terminals.list"
 
-    # Shell configuration mappings
-    if [[ -f "$SCRIPTS_DIR/zshrc" ]]; then
-        link_config "$SCRIPTS_DIR/zshrc"       "$HOME/.zshrc"
+    # Dev Tools, Git, MIME & Autostart
+    link_config "$DOTFILES_DIR/git/config"                     "$HOME/.config/git/config"
+    link_config "$DOTFILES_DIR/lazygit"                        "$HOME/.config/lazygit"
+    link_config "$DOTFILES_DIR/neovim"                         "$HOME/.config/nvim"
+    link_config "$DOTFILES_DIR/starship.toml"                  "$HOME/.config/starship.toml"
+    link_config "$DOTFILES_DIR/mimeapps.list"                  "$HOME/.config/mimeapps.list"
+    link_config "$DOTFILES_DIR/applications/Zoom.desktop"      "$HOME/.local/share/applications/Zoom.desktop"
+    link_config "$DOTFILES_DIR/autostart/FDM.desktop"          "$HOME/.config/autostart/FDM.desktop"
+    link_config "$DOTFILES_DIR/autostart/com.onepassword.OnePassword.desktop" \
+        "$HOME/.config/autostart/com.onepassword.OnePassword.desktop"
+
+    # Fcitx5 (US + OpenBangla)
+    link_config "$DOTFILES_DIR/fcitx5/config"  "$HOME/.config/fcitx5/config"
+    link_config "$DOTFILES_DIR/fcitx5/profile" "$HOME/.config/fcitx5/profile"
+    for conf_file in "$DOTFILES_DIR/fcitx5/conf"/*.conf; do
+        [[ -f "$conf_file" ]] || continue
+        link_config "$conf_file" "$HOME/.config/fcitx5/conf/$(basename "$conf_file")"
+    done
+
+    # Omarchy 4 Shell, Controls, Defaults & Hooks
+    link_config "$DOTFILES_DIR/omarchy/shell.json"       "$HOME/.config/omarchy/shell.json"
+    link_config "$DOTFILES_DIR/omarchy/shell.toml"       "$HOME/.config/omarchy/shell.toml"
+    link_config "$DOTFILES_DIR/omarchy/omacontrol.json"  "$HOME/.config/omarchy/omacontrol.json"
+    link_config "$DOTFILES_DIR/omarchy/defaults/agent"     "$HOME/.config/omarchy/defaults/agent"
+    link_config "$DOTFILES_DIR/omarchy/defaults/dictation" "$HOME/.config/omarchy/defaults/dictation"
+    link_config "$DOTFILES_DIR/omarchy/hooks/post-update.d/update-center-refresh.hook" \
+        "$HOME/.config/omarchy/hooks/post-update.d/update-center-refresh.hook"
+    link_config "$DOTFILES_DIR/omarchy/hooks/theme-set.d/10-owe-sync" \
+        "$HOME/.config/omarchy/hooks/theme-set.d/10-owe-sync"
+
+    # Custom Omarchy Shell Plugins (rafi.*)
+    if [[ -d "$DOTFILES_DIR/omarchy/plugins" ]]; then
+        for plugin_dir in "$DOTFILES_DIR/omarchy/plugins"/rafi.*; do
+            [[ -d "$plugin_dir" ]] || continue
+            link_config "$plugin_dir" "$HOME/.config/omarchy/plugins/$(basename "$plugin_dir")"
+        done
     fi
-    if [[ -f "$SCRIPTS_DIR/p10k.zsh" ]]; then
-        link_config "$SCRIPTS_DIR/p10k.zsh"    "$HOME/.p10k.zsh"
-    fi
 
-    log_success "All personal configurations linked perfectly!"
+    # Shells
+    link_config "$SCRIPTS_DIR/zshrc"  "$HOME/.zshrc"
+    link_config "$SCRIPTS_DIR/bashrc" "$HOME/.bashrc"
 
-    # Change shell to Zsh automatically if not already active
-    if [[ "$SHELL" != */zsh ]]; then
-        log_info "Changing your default shell to Zsh..."
+    if [[ "$SHELL" != */zsh ]] && command_exists zsh; then
+        log_info "Changing default shell to Zsh..."
         sudo chsh -s "$(which zsh)" "$USER"
-        log_success "Shell successfully set to Zsh!"
+        log_success "Shell set to Zsh!"
     fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 6. Post-Installation Setup (Node, Shell, Laravel Valet)
+# 6. Applying Omarchy Defaults, Controls & Superwhisper Settings
+# ─────────────────────────────────────────────────────────────────────────────
+
+apply_workspace_controls() {
+    log_step "Applying Omarchy Defaults, Controls & Superwhisper Settings"
+
+    if command_exists omarchy; then
+        omarchy default browser chrome             || true
+        omarchy default editor code                || true
+        omarchy default terminal kitty             || true
+        omarchy default agent --select agy         || true
+        omarchy default dictation superwhisper     || true
+
+        omarchy display text size 12               || true
+        omarchy dock background auto               || true
+        omarchy powerprofiles set ac balanced      || true
+        omarchy powerprofiles set battery balanced || true
+
+        if ! omarchy toggle enabled screensaver-off >/dev/null 2>&1; then
+            omarchy toggle screensaver || true
+        fi
+        log_success "Omarchy workspace defaults & toggles applied."
+    fi
+
+    if command_exists superwhisper; then
+        log_info "Applying Superwhisper dictation settings..."
+        superwhisper models select cloud                        >/dev/null 2>&1 || true
+        superwhisper general set language '"en"'                >/dev/null 2>&1 || true
+        superwhisper general set tone '"semi-formal"'           >/dev/null 2>&1 || true
+        superwhisper general set autoPasteEnabled true          >/dev/null 2>&1 || true
+        superwhisper general set launchAtLogin true             >/dev/null 2>&1 || true
+        superwhisper general set errorLoggingEnabled true       >/dev/null 2>&1 || true
+        superwhisper general set linux.autoUnloadModels false   >/dev/null 2>&1 || true
+        superwhisper general set linux.historyEnabled true      >/dev/null 2>&1 || true
+        superwhisper general set linux.saveRecordingAudio false >/dev/null 2>&1 || true
+        superwhisper general set recordingPreservationPeriod 0    >/dev/null 2>&1 || true
+        superwhisper audio select ""                            >/dev/null 2>&1 || true
+        superwhisper audio style simple                         >/dev/null 2>&1 || true
+        superwhisper audio set enableSoundEffects true          >/dev/null 2>&1 || true
+        superwhisper audio set soundEffectVolume 1.0            >/dev/null 2>&1 || true
+        superwhisper shortcuts set toggle "Ctrl+Alt+Space"      >/dev/null 2>&1 || true
+        superwhisper shortcuts set hold none                    >/dev/null 2>&1 || true
+        superwhisper shortcuts set cancel "Escape"              >/dev/null 2>&1 || true
+        log_success "Superwhisper settings applied."
+    fi
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 7. Post-Installation Setup (Node, PHP, Oh-My-Zsh)
 # ─────────────────────────────────────────────────────────────────────────────
 
 post_installation_runtimes() {
-    log_step "Configuring Node & PHP Global Runtimes (NVM, pnpm, Laravel, Valet)"
+    log_step "Configuring Node, PHP & Zsh Runtimes"
 
-    # 1. NVM Setup (Keep as secondary fallback if desired)
     export NVM_DIR="$HOME/.config/nvm"
     if [[ -d "$NVM_DIR" ]] && [[ -s "$NVM_DIR/nvm.sh" ]]; then
         log_success "NVM already installed"
@@ -340,54 +422,31 @@ post_installation_runtimes() {
         log_info "Installing NVM..."
         mkdir -p "$NVM_DIR"
         curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
-        log_success "NVM installed successfully!"
+        log_success "NVM installed!"
     fi
 
-    # 2. Node.js & pnpm via Mise
     if command_exists mise; then
-        log_info "Configuring latest Node.js and pnpm via Mise..."
-        
-        # Install latest stable node globally
+        log_info "Configuring Node.js & pnpm via Mise..."
         mise use -g node@latest || log_warning "Mise node installation warning"
-        
-        # Activate mise inside current subshell session
         eval "$(mise activate bash)"
-        
         if command_exists npm; then
-            log_info "Installing/updating pnpm globally via npm..."
             npm install -g pnpm@latest || log_warning "Failed to install pnpm globally"
-        else
-            log_warning "npm not found inside active Mise environment"
         fi
-        
-        # Add pnpm global bin path
         export PATH="$HOME/.local/share/pnpm:$PATH"
     else
         log_warning "Mise not found, skipping global node/pnpm setup"
     fi
 
-    # 3. Global Composer Packages & Laravel Valet setup
     if command_exists composer; then
         log_info "Installing global Laravel & Valet packages via Composer..."
-        
-        # Ensure composer global bin is in the PATH for this subshell
         export PATH="$HOME/.config/composer/vendor/bin:$PATH"
-        
-        # Install/update Laravel installer and Valet Linux+
-        composer global require "laravel/installer" "genesisweb/valet-linux-plus" --no-interaction || log_warning "Failed to install global Composer packages"
-        
+        composer global require "laravel/installer" "genesisweb/valet-linux-plus" --no-interaction || \
+            log_warning "Failed to install global Composer packages"
         if command_exists valet; then
-            log_info "Running Valet Linux+ installer..."
-            valet install --no-interaction || log_warning "Valet installation completed with warnings/errors"
-            log_success "Laravel Valet successfully configured!"
-        else
-            log_warning "Valet executable not found in Composer PATH."
+            valet install --no-interaction || log_warning "Valet installation completed with warnings"
         fi
-    else
-        log_warning "Composer not found, skipping Laravel and Valet setup"
     fi
 
-    # 4. Oh-My-Zsh & Zsh Plugins
     if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
         log_info "Installing Oh-My-Zsh..."
         RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
@@ -395,26 +454,18 @@ post_installation_runtimes() {
 
     local zsh_custom_plugins="$HOME/.oh-my-zsh/custom/plugins"
     mkdir -p "$zsh_custom_plugins"
-    
-    if [[ ! -d "$zsh_custom_plugins/zsh-autosuggestions" ]]; then
-        log_info "Cloning zsh-autosuggestions..."
+    [[ -d "$zsh_custom_plugins/zsh-autosuggestions" ]] || \
         git clone https://github.com/zsh-users/zsh-autosuggestions "$zsh_custom_plugins/zsh-autosuggestions"
-    fi
-    if [[ ! -d "$zsh_custom_plugins/zsh-syntax-highlighting" ]]; then
-        log_info "Cloning zsh-syntax-highlighting..."
+    [[ -d "$zsh_custom_plugins/zsh-syntax-highlighting" ]] || \
         git clone https://github.com/zsh-users/zsh-syntax-highlighting "$zsh_custom_plugins/zsh-syntax-highlighting"
-    fi
-    if [[ ! -d "$zsh_custom_plugins/zsh-history-substring-search" ]]; then
-        log_info "Cloning zsh-history-substring-search..."
+    [[ -d "$zsh_custom_plugins/zsh-history-substring-search" ]] || \
         git clone https://github.com/zsh-users/zsh-history-substring-search "$zsh_custom_plugins/zsh-history-substring-search"
-    fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Default options
 SKIP_OMARCHY=false
 SKIP_PACKAGES=false
 
@@ -441,8 +492,7 @@ main() {
 
     echo ""
     echo -e "${CYAN}╔══════════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         Unified Omarchy & Dotfiles Setup Script              ║${NC}"
-    echo -e "${CYAN}║            Full System & Environment Restore                 ║${NC}"
+    echo -e "${CYAN}║         Unified Omarchy 4 & Dotfiles Setup Script            ║${NC}"
     echo -e "${CYAN}╚══════════════════════════════════════════════════════════════╝${NC}"
     echo ""
 
@@ -461,47 +511,35 @@ main() {
     fi
 
     if [[ "$SKIP_OMARCHY" == "true" ]]; then
-        log_warning "Skipping theme activation (requires active Omarchy installation)..."
+        log_warning "Skipping theme & plugin restore..."
     else
         setup_custom_themes
+        setup_third_party_plugins
     fi
 
     apply_dotfiles_symlinks
+
+    if [[ "$SKIP_OMARCHY" != "true" ]]; then
+        apply_workspace_controls
+    fi
+
     post_installation_runtimes
+
+    if command_exists hyprctl; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+    if command_exists omarchy; then
+        omarchy restart shell >/dev/null 2>&1 || true
+    fi
 
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════════════════════════${NC}"
-    echo -e "${GREEN}        Dotfiles & Omarchy Setup Complete!                    ${NC}"
+    echo -e "${GREEN}        Omarchy 4 & Dotfiles Setup Complete!                  ${NC}"
     echo -e "${GREEN}══════════════════════════════════════════════════════════════${NC}"
+    echo -e "  Next steps:"
+    echo -e "    1. Restart your terminal or run: ${CYAN}exec zsh${NC}"
+    echo -e "    2. Log out/in (or run 'newgrp docker') for docker group access"
     echo ""
-    echo -e "  ${CYAN}Action checklist completed successfully:${NC}"
-    if [[ "$SKIP_OMARCHY" == "true" ]]; then
-        echo -e "    - Omarchy bootstrap skipped"
-    else
-        echo -e "    - Latest Omarchy bootstrapped / updated"
-    fi
-    if [[ "$SKIP_PACKAGES" == "true" ]]; then
-        echo -e "    - Custom packages installation skipped"
-    else
-        echo -e "    - Custom packages restored: docker, zsh, Nerd Fonts, neovim, kitty, lazygit, walker-bin, starship, fastfetch, opera-gx, VS Code, Nginx, Valkey, PHP stack"
-    fi
-    if [[ "$SKIP_OMARCHY" == "true" ]]; then
-        echo -e "    - Theme configured: skipped"
-    else
-        echo -e "    - Theme configured: Ayaka installed and set as active"
-    fi
-    echo -e "    - Dotfiles symlinked safely to ~/.config and home directory"
-    echo -e "    - Default shell set to Zsh"
-    echo -e "    - Added user to docker group"
-    echo -e "    - Node.js & pnpm configured via Mise"
-    echo -e "    - Laravel Valet Linux+ installed"
-    echo ""
-    echo -e "  ${YELLOW}Next steps:${NC}"
-    echo -e "    1. Restart your terminal session or run: ${CYAN}exec zsh${NC}"
-    echo -e "    2. Log out and log back in (or run 'newgrp docker') to use docker without sudo"
-    echo -e "    3. Enjoy your custom, state-of-the-art keyboard-driven system!"
-    echo ""
-    echo -e "${GREEN}══════════════════════════════════════════════════════════════${NC}"
 }
 
 main "$@"

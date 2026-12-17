@@ -61,10 +61,8 @@ alias please='sudo $(history -p !!)'
 alias editz='vim ~/.zshrc && source ~/.zshrc'
 alias reload='source ~/.zshrc'
 alias vim='nvim'
-alias pset='sudo proton-switch'
 alias sys_upgrade='sudo pacman -Syu'
 alias nginx-reload='sudo nginx -t && sudo nginx -s reload'
-alias ibus-setup='/usr/bin/python3 /usr/share/ibus/setup/main.py'
 
 # ─────────────────────────────────────────────
 # FZF Integration
@@ -107,7 +105,12 @@ if command -v pacman >/dev/null 2>&1; then
     alias findpkg='pkgfile -v'
 fi
 
-export PATH="$PATH:/home/nprime/.config/composer/vendor/bin"
+export PATH="$PATH:$HOME/.config/composer/vendor/bin"
+
+# Mise (runtime version manager)
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise activate zsh)"
+fi
 
 # ─────────────────────────────────────────────
 # NVM (Node Version Manager)
@@ -131,3 +134,9 @@ if [[ "$XDG_SESSION_TYPE" == "wayland" ]]; then
     export QT_QPA_PLATFORM=wayland
     export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 fi
+
+export ANDROID_HOME=$HOME/Android/Sdk
+export PATH=$PATH:$ANDROID_HOME/tools
+export PATH=$PATH:$ANDROID_HOME/platform-tools
+
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"

@@ -1,0 +1,13 @@
+{
+  "header.title": "NOTIFICATIONS",
+  "header.clear": "Clear",
+  "header.searchPlaceholder": "Filter notifications...",
+  "group.today": "TODAY",
+  "group.yesterday": "YESTERDAY",
+  "time.now": "now",
+  "time.minutesAgo": "%1m ago",
+  "empty.none": "No notifications",
+  "empty.noMatches": "No matching notifications",
+  "tooltip.normal": "Notifications",
+  "tooltip.dnd": "Notifications (Do Not Disturb)"
+}
