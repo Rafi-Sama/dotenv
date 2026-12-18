@@ -3,3 +3,4 @@ config/nvim/lazy-lock.json
 *.bak.*
 *.backup
 config/omarchy/plugins/*/node_modules/
+config/fcitx5/conf/cached_layouts

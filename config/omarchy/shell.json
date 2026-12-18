@@ -150,9 +150,6 @@
   },
   "plugins": [
     {
-      "id": "io.voxtype.settings"
-    },
-    {
       "id": "io.github.shrobin13.global-window-tree"
     }
   ],

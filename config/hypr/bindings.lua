@@ -32,7 +32,7 @@
 o.bind("SUPER + B", "Browser", { omarchy = "browser" })
 -- Replace SUPER+SHIFT+B (was: Browser) with Browser (private); SUPER+B opens normal Browser above.
 o.rebind("SUPER + SHIFT + B", "Browser (private)", { omarchy = "browser --private" })
-o.bind("SUPER + E", "Antigravity", { launch = "antigravity" })
+o.bind("SUPER + E", "Antigravity", { launch = "antigravity-ide" })
 o.bind("ALT + F4", "System menu", { menu = "system" })
 -- Replace SUPER+SHIFT+S (was: Google Maps) with Screenshot for Logitech MX Keys.
 o.rebind("SUPER + SHIFT + S", "Screenshot", "omarchy-capture-screenshot")
