@@ -1,0 +1,4 @@
+#!/bin/sh
+# Work around Qt6 Multimedia FFmpeg selecting HW-only av1 decoder on GPUs without AV1 HW decode
+export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES:-none}"
+exec /usr/bin/omaview "$@"

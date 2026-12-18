@@ -128,6 +128,12 @@
           "id": "omarchy.elsewhen"
         },
         {
+          "id": "io.github.rafi-sama.sleep-doctor"
+        },
+        {
+          "id": "io.github.rafi-sama.audio-priority"
+        },
+        {
           "id": "io.github.twiking.omacontrol",
           "showActiveSwitchCount": false
         }
