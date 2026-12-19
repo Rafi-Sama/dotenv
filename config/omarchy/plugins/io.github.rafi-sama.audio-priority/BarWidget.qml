@@ -13,8 +13,15 @@ Panel {
 
   property var service: bar?.shell?.serviceFor("io.github.rafi-sama.audio-priority") ?? null
   readonly property bool paused: service?.paused ?? false
+  readonly property bool multiActive: service?.multiOutputActive ?? false
   readonly property var outputRow: service?.output.rows.find(function(r) { return r.inUse }) ?? null
   readonly property var inputRow: service?.input.rows.find(function(r) { return r.inUse }) ?? null
+  property bool multiOutputOpen: false
+
+  QtObject {
+    id: multiOutputOwner
+    function close() { root.multiOutputOpen = false }
+  }
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -30,15 +37,41 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.outputRow ? Priority.GLYPHS[root.outputRow.icon] : "󰓄"
-    dimmed: root.paused
+    text: root.multiActive ? "󰕾" : (root.outputRow ? Priority.GLYPHS[root.outputRow.icon] : "󰓄")
+    dimmed: root.paused && !root.multiActive
     tooltipText: [
-      catalog.t("tooltip.output").arg(root.tooltipName(root.outputRow)),
+      root.multiActive
+        ? catalog.t("tooltip.multi").arg(Commons.I18n.formatNumber(root.service.multiOutputDevices.length))
+        : catalog.t("tooltip.output").arg(root.tooltipName(root.outputRow)),
       catalog.t("tooltip.input").arg(root.tooltipName(root.inputRow))
-    ].concat(root.paused ? [catalog.t("paused")] : []).join("\n")
+    ].concat(root.paused && !root.multiActive ? [catalog.t("paused")] : []).join("\n")
     onPressed: function(mouseButton) {
-      if (mouseButton === Qt.RightButton) root.service?.setPaused(!root.paused)
-      else if (mouseButton === Qt.LeftButton) root.toggle()
+      if (mouseButton === Qt.RightButton) {
+        if (root.opened) root.close()
+        root.multiOutputOpen = !root.multiOutputOpen
+      } else if (mouseButton === Qt.LeftButton) {
+        root.multiOutputOpen = false
+        root.toggle()
+      }
+    }
+  }
+
+  PopupCard {
+    id: multiPopup
+    anchorItem: button
+    bar: root.bar
+    owner: multiOutputOwner
+    open: root.multiOutputOpen
+    contentWidth: multiPopup.fittedContentWidth(Style.space(340))
+    contentHeight: multiPopup.fittedContentHeight(multiContent.implicitHeight, Style.space(520))
+
+    MultiOutputPopup {
+      id: multiContent
+      width: parent.width
+      service: root.service
+      strings: catalog
+      foreground: Commons.Color.popups.text
+      fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
     }
   }
 

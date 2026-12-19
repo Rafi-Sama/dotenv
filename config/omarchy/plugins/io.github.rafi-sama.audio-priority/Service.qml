@@ -22,6 +22,126 @@ Scope {
   // Whether the audio server answered the last time it was asked.
   readonly property bool available: output.answered && input.answered
 
+  // ---- Multi-output (simultaneous playback via module-combine-sink) ----
+  readonly property string combinedSinkName: "audio_priority_combined"
+  property var multiOutputIds: []
+  readonly property var multiOutputDevices: output.rows.filter(function(r) {
+    return r.connected && multiOutputIds.indexOf(r.id) >= 0
+  })
+  readonly property var multiOutputSlaves: {
+    var nodes = []
+    for (let i = 0; i < output.present.length; i++) {
+      const d = output.present[i]
+      if (d.connected && multiOutputIds.indexOf(d.id) >= 0 && d.node && nodes.indexOf(d.node) < 0)
+        nodes.push(d.node)
+    }
+    return nodes
+  }
+  readonly property bool multiOutputActive: multiOutputSlaves.length >= 2
+  readonly property string desiredSlavesKey: multiOutputActive ? multiOutputSlaves.slice().sort().join(",") : ""
+  property string combinedModuleId: ""
+  property string combinedSlavesKey: ""
+  property bool combinePending: false
+
+  onDesiredSlavesKeyChanged: syncCombine()
+
+  function toggleMultiOutputDevice(id) {
+    var next = multiOutputIds.slice()
+    var idx = next.indexOf(id)
+    if (idx >= 0) next.splice(idx, 1)
+    else next.push(id)
+    setMultiOutputIds(next)
+  }
+
+  function setMultiOutputIds(ids) {
+    var next = []
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] && next.indexOf(ids[i]) < 0) next.push(ids[i])
+    }
+    multiOutputIds = next
+    save()
+    syncCombine()
+  }
+
+  function selectAllBluetoothMultiOutput() {
+    var bt = output.rows.filter(function(r) { return r.connected && r.via === "bluetooth" })
+      .map(function(r) { return r.id })
+    setMultiOutputIds(bt)
+  }
+
+  function clearMultiOutput() {
+    if (multiOutputIds.length === 0 && combinedSlavesKey === "" && combinedModuleId === "") return
+    setMultiOutputIds([])
+  }
+
+  function ensureCombinedDefault() {
+    if (!multiOutputActive) return
+    const node = Pipewire.nodes.values.find(function(n) { return !n.isStream && n.name === combinedSinkName })
+    const preferred = Pipewire.preferredDefaultAudioSink
+    if (node && (!preferred || String(preferred.name) !== combinedSinkName)) {
+      Pipewire.preferredDefaultAudioSink = node
+    }
+  }
+
+  function syncCombine() {
+    if (combineUnloader.running || combineLoader.running) {
+      combinePending = true
+      return
+    }
+    if (desiredSlavesKey === combinedSlavesKey) {
+      if (desiredSlavesKey !== "") ensureCombinedDefault()
+      return
+    }
+    if (combinedModuleId !== "" || combinedSlavesKey !== "") {
+      const target = combinedModuleId !== "" ? combinedModuleId : "module-combine-sink"
+      combineUnloader.exec(["pactl", "unload-module", target])
+      return
+    }
+    if (desiredSlavesKey !== "") {
+      combineLoader.targetKey = desiredSlavesKey
+      combineLoader.exec([
+        "pactl", "load-module", "module-combine-sink",
+        "sink_name=" + combinedSinkName,
+        "slaves=" + desiredSlavesKey,
+        "sink_properties=device.description=\"Combined Audio\""
+      ])
+    }
+  }
+
+  Process {
+    id: combineUnloader
+    onExited: {
+      service.combinedModuleId = ""
+      service.combinedSlavesKey = ""
+      if (service.desiredSlavesKey !== "" || service.combinePending) {
+        service.combinePending = false
+        Qt.callLater(service.syncCombine)
+      } else {
+        service.output.evaluate()
+      }
+    }
+  }
+
+  Process {
+    id: combineLoader
+    property string targetKey: ""
+    stdout: StdioCollector { id: loadedModuleId }
+    onExited: function(code) {
+      if (code === 0) {
+        service.combinedModuleId = loadedModuleId.text.trim()
+        service.combinedSlavesKey = targetKey
+        service.ensureCombinedDefault()
+        service.output.relist()
+      } else {
+        console.warn("audio-priority: failed to load module-combine-sink for " + targetKey)
+      }
+      if (service.combinePending || service.desiredSlavesKey !== service.combinedSlavesKey) {
+        service.combinePending = false
+        Qt.callLater(service.syncCombine)
+      }
+    }
+  }
+
   function setPaused(value) {
     paused = value
     output.evaluate("", !value)
@@ -69,6 +189,16 @@ Scope {
       var used = isOutput ? Pipewire.defaultAudioSink : Pipewire.defaultAudioSource
       var configured = preferred ? String(preferred.name) : ""
       inUse = used ? String(used.name) : ""
+
+      if (isOutput && service.multiOutputActive) {
+        if (pick || automatic) {
+          service.clearMultiOutput()
+        } else {
+          service.ensureCombinedDefault()
+          service.save()
+          return
+        }
+      }
 
       var result = Priority.decide(list, {
         devices: present,
@@ -139,7 +269,9 @@ Scope {
   function withoutHidden(devices) {
     var names = devices.map(function(d) { return d.node })
     return devices.filter(function(d) {
-      return d.node !== service.tunedSink && !Commons.AudioNodes?.platformHides(d.node, names)
+      return d.node !== service.tunedSink
+        && d.node !== service.combinedSinkName
+        && !Commons.AudioNodes?.platformHides(d.node, names)
     })
   }
 
@@ -232,7 +364,7 @@ Scope {
   property int loadError: FileViewError.Success
 
   function save() {
-    var text = Priority.serialize({ paused: paused, output: output.list, input: input.list })
+    var text = Priority.serialize({ paused: paused, output: output.list, input: input.list, multiOutput: multiOutputIds })
     if (!writable || text === saved) return
     saved = text
     file.setText(text)
@@ -264,6 +396,7 @@ Scope {
       paused = state.paused
       output.list = state.output
       input.list = state.input
+      multiOutputIds = state.multiOutput || []
       saved = text
       writable = true
     } else if (loadError === FileViewError.FileNotFound) {

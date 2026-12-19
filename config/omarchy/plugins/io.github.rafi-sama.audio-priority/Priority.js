@@ -292,7 +292,10 @@ function iconOf(port, props, isOutput) {
 
 function serialize(state) {
   var kept = function(list) { return Object.assign({}, list, { gone: undefined }) }
-  return JSON.stringify({ version: 1, paused: state.paused, output: kept(state.output), input: kept(state.input) }, null, 2) + "\n"
+  var out = { version: 1, paused: state.paused, output: kept(state.output), input: kept(state.input) }
+  var multi = cleanIds(state.multiOutput)
+  if (multi.length > 0) out.multiOutput = multi
+  return JSON.stringify(out, null, 2) + "\n"
 }
 
 // The remembered state, or null when the text isn't one. Anything odd inside an
@@ -302,7 +305,19 @@ function parseState(text) {
   var data
   try { data = JSON.parse(text) } catch (e) { return null }
   if (!isObject(data) || data.version !== 1 || !isObject(data.output) || !isObject(data.input)) return null
-  return { paused: data.paused === true, output: parseList(data.output), input: parseList(data.input) }
+  var state = { paused: data.paused === true, output: parseList(data.output), input: parseList(data.input) }
+  var multi = cleanIds(data.multiOutput)
+  if (multi.length > 0) state.multiOutput = multi
+  return state
+}
+
+function cleanIds(value) {
+  if (!Array.isArray(value)) return []
+  var out = []
+  value.forEach(function(id) {
+    if (text(id) && out.indexOf(id) < 0 && out.length < MAX_DEVICES) out.push(id)
+  })
+  return out
 }
 
 function isObject(value) { return !!value && typeof value === "object" && !Array.isArray(value) }

@@ -6,6 +6,7 @@
   "resume": "Resume automatic switching",
 
   "tooltip.output": "Output: %1",
+  "tooltip.multi": "Output: %1 devices combined",
   "tooltip.input": "Microphone: %1",
   "tooltip.none": "none",
   "tooltip.manual": "%1 (picked by hand)",
@@ -43,5 +44,13 @@
 
   "hint.rank": "Drag to rank, or Ctrl+↑ and Ctrl+↓",
   "hint.one": "Connect another device to rank it against this one",
-  "hint.use": "Click or Enter to use one now"
+  "hint.use": "Click or Enter to use one now",
+
+  "multi.title": "Multi-Output",
+  "multi.active": "Playing on %1 devices",
+  "multi.needTwo": "Connect 2+ outputs to combine",
+  "multi.pick": "Pick 2+ outputs to play together",
+  "multi.allBluetooth": "All Bluetooth",
+  "multi.off": "Turn off",
+  "multi.hint": "Left-click icon for priority · Right-click for multi-output"
 }
