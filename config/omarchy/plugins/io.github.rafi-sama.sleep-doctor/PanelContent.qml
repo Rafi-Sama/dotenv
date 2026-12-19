@@ -511,7 +511,7 @@ PanelKeyCatcher {
             fontFamily: root.fontFamily
             x: Math.max(0, Math.min(chart.width - width, chartMouse.mouseX - width / 2))
             y: -height - Commons.Style.space(6)
-            text: entry ? words.t("history.hover").arg(words.span(entry)).arg(words.t("verdict." + entry.verdict)) : ""
+            text: entry ? words.safeTooltip(words.t("history.hover").arg(words.span(entry)).arg(words.t("verdict." + entry.verdict))) : ""
           }
         }
       }

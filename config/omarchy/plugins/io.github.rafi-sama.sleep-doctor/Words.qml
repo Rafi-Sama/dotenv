@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons as Commons
+import "Model.js" as Model
 
 // Turns the model's results into text in the user's language. Callers bind to
 // these functions, so a language switch shows at once.
@@ -61,11 +62,13 @@ QtObject {
     return t(["s2idle", "deep", "hibernate"].indexOf(group.kind) < 0 ? "kind.other" : "kind." + group.kind)
   }
 
+  function safeTooltip(text) { return Model.neutralizeMarkup(text) }
+
   function summary(group) {
-    if (!group) return t("tooltip.empty")
+    if (!group) return safeTooltip(t("tooltip.empty"))
     var verdict = t("verdict." + group.verdict)
-    if (group.verdict === "lost" || group.verdict === "failed") return verdict + " · " + span(group)
-    if (group.battery.lost === null) return t("tooltip.sleep").arg(verdict).arg(duration(group.seconds))
-    return t("tooltip.sleepBattery").arg(verdict).arg(duration(group.seconds)).arg(change(group.battery))
+    if (group.verdict === "lost" || group.verdict === "failed") return safeTooltip(verdict + " · " + span(group))
+    if (group.battery.lost === null) return safeTooltip(t("tooltip.sleep").arg(verdict).arg(duration(group.seconds)))
+    return safeTooltip(t("tooltip.sleepBattery").arg(verdict).arg(duration(group.seconds)).arg(change(group.battery)))
   }
 }

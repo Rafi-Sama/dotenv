@@ -93,9 +93,12 @@ Scope {
       return
     }
     if (combinedModuleId !== "" || combinedSlavesKey !== "") {
-      const target = combinedModuleId !== "" ? combinedModuleId : "module-combine-sink"
-      combineUnloader.exec(["pactl", "unload-module", target])
-      return
+      if (combinedModuleId === "") {
+        combinedSlavesKey = ""
+      } else {
+        combineUnloader.exec(["pactl", "unload-module", combinedModuleId])
+        return
+      }
     }
     if (desiredSlavesKey !== "") {
       combineLoader.targetKey = desiredSlavesKey
@@ -127,15 +130,17 @@ Scope {
     property string targetKey: ""
     stdout: StdioCollector { id: loadedModuleId }
     onExited: function(code) {
-      if (code === 0) {
-        service.combinedModuleId = loadedModuleId.text.trim()
+      var id = loadedModuleId.text.trim()
+      var ok = code === 0 && /^\d+$/.test(id)
+      if (ok) {
+        service.combinedModuleId = id
         service.combinedSlavesKey = targetKey
         service.ensureCombinedDefault()
         service.output.relist()
       } else {
-        console.warn("audio-priority: failed to load module-combine-sink for " + targetKey)
+        console.warn("audio-priority: failed to load module-combine-sink for " + targetKey + (code === 0 ? " (missing module id)" : ""))
       }
-      if (service.combinePending || service.desiredSlavesKey !== service.combinedSlavesKey) {
+      if (service.combinePending || (ok && service.desiredSlavesKey !== service.combinedSlavesKey)) {
         service.combinePending = false
         Qt.callLater(service.syncCombine)
       }
@@ -405,8 +410,8 @@ Scope {
     } else if (loadError !== FileViewError.Success) {
       console.warn("audio-priority: could not read " + file.path + ", so nothing will be remembered: " + FileViewError.toString(loadError))
     } else {
-      if (text !== "") console.warn("audio-priority: " + file.path + " is damaged; starting afresh and keeping it as " + file.path + ".broken")
-      prepare.exec(["cp", "-p", "--", file.path, file.path + ".broken"])
+      if (text !== "") console.warn("audio-priority: " + file.path + " is damaged; starting afresh and keeping it as " + file.path + ".broken if absent")
+      prepare.exec(["cp", "-p", "--update=none", "--", file.path, file.path + ".broken"])
     }
     settle.start()
   }

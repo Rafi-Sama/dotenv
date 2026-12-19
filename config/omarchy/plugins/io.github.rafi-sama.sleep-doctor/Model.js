@@ -48,6 +48,14 @@ function clean(value, max) {
     .replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max || 60)
 }
 
+// Neutralizes markup-like tags before dynamic text reaches host-owned tooltip
+// sinks whose Text.textFormat the plugin cannot set. Uses a zero-width space
+// after `<` rather than HTML entities so Text.PlainText sinks stay readable.
+function neutralizeMarkup(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .replace(/<(?=[A-Za-z\/!?])/g, "<\u200b")
+}
+
 function num(value) {
   return /^-?\d+$/.test(String(value)) ? Number(value) : null
 }
