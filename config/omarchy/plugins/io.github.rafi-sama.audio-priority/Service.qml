@@ -32,7 +32,7 @@ Scope {
     var nodes = []
     for (let i = 0; i < output.present.length; i++) {
       const d = output.present[i]
-      if (d.connected && multiOutputIds.indexOf(d.id) >= 0 && d.node && nodes.indexOf(d.node) < 0)
+      if (d.connected && multiOutputIds.indexOf(d.id) >= 0 && d.node && !/[\s,=]/.test(d.node) && nodes.indexOf(d.node) < 0)
         nodes.push(d.node)
     }
     return nodes
@@ -42,6 +42,7 @@ Scope {
   property string combinedModuleId: ""
   property string combinedSlavesKey: ""
   property bool combinePending: false
+  property bool destroying: false
 
   onDesiredSlavesKeyChanged: syncCombine()
 
@@ -84,6 +85,7 @@ Scope {
   }
 
   function syncCombine() {
+    if (destroying) return
     if (combineUnloader.running || combineLoader.running) {
       combinePending = true
       return
@@ -96,14 +98,15 @@ Scope {
       if (combinedModuleId === "") {
         combinedSlavesKey = ""
       } else {
-        combineUnloader.exec(["pactl", "unload-module", combinedModuleId])
+        combineUnloader.targetModuleId = combinedModuleId
+        combineUnloader.exec(["timeout", "2", "pactl", "unload-module", combinedModuleId])
         return
       }
     }
     if (desiredSlavesKey !== "") {
       combineLoader.targetKey = desiredSlavesKey
       combineLoader.exec([
-        "pactl", "load-module", "module-combine-sink",
+        "timeout", "5", "pactl", "load-module", "module-combine-sink",
         "sink_name=" + combinedSinkName,
         "slaves=" + desiredSlavesKey,
         "sink_properties=device.description=\"Combined Audio\""
@@ -113,14 +116,23 @@ Scope {
 
   Process {
     id: combineUnloader
-    onExited: {
-      service.combinedModuleId = ""
-      service.combinedSlavesKey = ""
-      if (service.desiredSlavesKey !== "" || service.combinePending) {
-        service.combinePending = false
-        Qt.callLater(service.syncCombine)
+    property string targetModuleId: ""
+    onExited: function(code) {
+      if (code === 0) {
+        if (service.combinedModuleId === targetModuleId) {
+          service.combinedModuleId = ""
+          service.combinedSlavesKey = ""
+        }
+        if (service.desiredSlavesKey !== "" || service.combinePending) {
+          service.combinePending = false
+          Qt.callLater(service.syncCombine)
+        } else {
+          service.output.evaluate()
+        }
       } else {
-        service.output.evaluate()
+        console.warn("audio-priority: failed to unload module-combine-sink " + targetModuleId + " (exit " + code + ")")
+        service.combinePending = false
+        if (service.desiredSlavesKey === "") service.output.evaluate()
       }
     }
   }
@@ -133,6 +145,10 @@ Scope {
       var id = loadedModuleId.text.trim()
       var ok = code === 0 && /^\d+$/.test(id)
       if (ok) {
+        if (service.destroying) {
+          Quickshell.execDetached(["timeout", "2", "pactl", "unload-module", id])
+          return
+        }
         service.combinedModuleId = id
         service.combinedSlavesKey = targetKey
         service.ensureCombinedDefault()
@@ -140,7 +156,7 @@ Scope {
       } else {
         console.warn("audio-priority: failed to load module-combine-sink for " + targetKey + (code === 0 ? " (missing module id)" : ""))
       }
-      if (service.combinePending || (ok && service.desiredSlavesKey !== service.combinedSlavesKey)) {
+      if (!service.destroying && (service.combinePending || (ok && service.desiredSlavesKey !== service.combinedSlavesKey))) {
         service.combinePending = false
         Qt.callLater(service.syncCombine)
       }
@@ -232,17 +248,25 @@ Scope {
     Process {
       id: listing
       property bool again: false
-      command: ["timeout", "2", "pactl", "-f", "json", "list", dir.isOutput ? "sinks" : "sources"]
+      command: [
+        "bash", "-c",
+        "set -o pipefail; timeout 2 pactl -f json list \"$1\" | { head -c \"$2\"; if IFS= read -r -d \"\" -N 1 _; then exit 65; fi; }",
+        "_",
+        dir.isOutput ? "sinks" : "sources",
+        String(Priority.MAX_LISTING_BYTES)
+      ]
       environment: ({ LC_ALL: "C" })
       stdout: StdioCollector { id: listed }
-      onExited: {
-        var devices = Priority.parseDevices(listed.text, dir.isOutput)
+      onExited: function(code) {
+        var devices = null
+        if (code === 0) devices = Priority.parseDevices(listed.text, dir.isOutput)
+        else if (code === 65) console.warn("audio-priority: device listing exceeded " + Priority.MAX_LISTING_BYTES + " bytes")
         dir.answered = devices !== null
         dir.present = service.withoutHidden(devices || [])
         dir.evaluate()
         if (!again) return
         again = false
-        Qt.callLater(dir.relist)
+        if (code !== 65) Qt.callLater(dir.relist)
       }
     }
   }
@@ -263,10 +287,10 @@ Scope {
 
   Process {
     id: tuning
-    command: ["omarchy-audio-tuning", "fronted-sink"]
+    command: ["timeout", "2", "omarchy-audio-tuning", "fronted-sink"]
     stdout: StdioCollector { id: fronted }
-    onExited: {
-      service.tunedSink = fronted.text.trim()
+    onExited: function(code) {
+      service.tunedSink = code === 0 ? fronted.text.trim() : ""
       output.relist()
     }
   }
@@ -289,7 +313,14 @@ Scope {
 
   Connections {
     target: Pipewire
-    function onReadyChanged() { settle.start() }
+    function onReadyChanged() {
+      if (!Pipewire.ready) {
+        service.combinedModuleId = ""
+        service.combinedSlavesKey = ""
+        service.combinePending = false
+      }
+      settle.start()
+    }
     function onDefaultAudioSinkChanged() { settle.start() }
     function onDefaultAudioSourceChanged() { settle.start() }
     function onDefaultConfiguredAudioSinkChanged() { output.replaced = null; settle.start() }
@@ -375,26 +406,7 @@ Scope {
     file.setText(text)
   }
 
-  FileView {
-    id: file
-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/audio-priority.json"
-    blockLoading: true
-    atomicWrites: true
-    printErrors: false
-    onSaveFailed: function(error) { console.warn("audio-priority: could not save " + path + ": " + FileViewError.toString(error)) }
-    onLoadFailed: function(error) { service.loadError = error }
-  }
-
-  Process {
-    id: prepare
-    onExited: function(code) {
-      service.writable = code === 0
-      if (code === 0) service.save()
-      else console.warn("audio-priority: could not prepare " + file.path)
-    }
-  }
-
-  Component.onCompleted: {
+  function loadState() {
     var text = file.text()
     var state = Priority.parseState(text)
     if (state) {
@@ -413,6 +425,63 @@ Scope {
       if (text !== "") console.warn("audio-priority: " + file.path + " is damaged; starting afresh and keeping it as " + file.path + ".broken if absent")
       prepare.exec(["cp", "-p", "--update=none", "--", file.path, file.path + ".broken"])
     }
-    settle.start()
+  }
+
+  FileView {
+    id: file
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/audio-priority.json"
+    preload: false
+    blockLoading: true
+    atomicWrites: true
+    printErrors: false
+    onSaveFailed: function(error) { console.warn("audio-priority: could not save " + path + ": " + FileViewError.toString(error)) }
+    onLoadFailed: function(error) { service.loadError = error }
+  }
+
+  Process {
+    id: statCheck
+    command: [
+      "bash", "-c",
+      "if [[ ! -e \"$1\" && ! -L \"$1\" ]]; then echo MISSING; elif [[ ! -f \"$1\" || ! -r \"$1\" ]]; then echo UNREADABLE; else size=$(timeout 2 stat -Lc %s -- \"$1\") || exit 1; echo \"SIZE:$size\"; fi",
+      "_", file.path
+    ]
+    environment: ({ LC_ALL: "C" })
+    stdout: StdioCollector { id: stateStat }
+    onExited: function(code) {
+      var result = stateStat.text.trim()
+      if (code === 0 && result === "MISSING") {
+        // Created empty first, so that it is never readable by others.
+        prepare.exec(["install", "-D", "-m", "600", "/dev/null", file.path])
+      } else if (code === 0 && result.indexOf("SIZE:") === 0) {
+        const rawSize = result.slice(5)
+        if (/^\d+$/.test(rawSize) && Number(rawSize) <= Priority.MAX_STATE_BYTES) {
+          service.loadState()
+        } else {
+          console.warn("audio-priority: " + file.path + " is damaged; starting afresh and keeping it as " + file.path + ".broken if absent")
+          prepare.exec(["cp", "-p", "--update=none", "--", file.path, file.path + ".broken"])
+        }
+      } else {
+        console.warn("audio-priority: could not read " + file.path + ", so nothing will be remembered")
+      }
+      settle.start()
+    }
+  }
+
+  Process {
+    id: prepare
+    onExited: function(code) {
+      service.writable = code === 0
+      if (code === 0) service.save()
+      else console.warn("audio-priority: could not prepare " + file.path)
+    }
+  }
+
+  Component.onCompleted: statCheck.running = true
+
+  Component.onDestruction: {
+    destroying = true
+    if (/^\d+$/.test(combinedModuleId)) {
+      Quickshell.execDetached(["timeout", "2", "pactl", "unload-module", combinedModuleId])
+    }
   }
 }

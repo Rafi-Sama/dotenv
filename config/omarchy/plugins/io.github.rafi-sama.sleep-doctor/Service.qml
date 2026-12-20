@@ -180,57 +180,105 @@ Item {
 
   // ---- Storage ------------------------------------------------------------
 
-  // Files are replaced in place and keep their owner-only mode.
-  Process {
-    id: prepare
-    running: true
-    command: ["sh", "-c", "umask 077; mkdir -p -- \"$1\" && chmod 700 -- \"$1\" && touch -- \"$1/history.jsonl\" \"$1/note.json\"", "sh", root.directory]
-    onExited: {
-      historyFile.path = root.directory + "/history.jsonl"
-      noteFile.path = root.directory + "/note.json"
-      root.load()
+  // Files are replaced in place and keep their owner-only mode. Startup
+  // readers live inside a Loader so their StdioCollector buffers are released
+  // once loading completes.
+  property bool startupActive: true
+
+  Loader {
+    active: root.startupActive
+    sourceComponent: Item {
+      Process {
+        running: true
+        command: ["sh", "-c", "umask 077; mkdir -p -- \"$1\" && chmod 700 -- \"$1\" && touch -- \"$1/history.jsonl\" \"$1/note.json\"", "sh", root.directory]
+        onExited: {
+          historyFile.path = root.directory + "/history.jsonl"
+          noteFile.path = root.directory + "/note.json"
+          readNote.running = true
+        }
+      }
+
+      // Read bounded state off the main thread so oversized, non-regular, or
+      // damaged files cannot stall the shell or exhaust memory.
+      Process {
+        id: readNote
+        command: ["sh", "-c", "f=\"$1/note.json\"; [ -f \"$f\" ] && [ -r \"$f\" ] || exit 3; size=$(stat -Lc %s -- \"$f\") || exit 3; [ \"$size\" -le \"$2\" ] || exit 4; head -c \"$2\" -- \"$f\" || exit 3", "sh", root.directory, String(Model.MAX_NOTE_BYTES)]
+        stdout: StdioCollector { id: noteOutput }
+        onExited: function(exitCode) {
+          if (exitCode === 0) root.note = Model.parseState(noteOutput.text)
+          else {
+            if (exitCode === 4) console.warn("sleep-doctor: note.json exceeded size limit; ignoring it")
+            root.note = Model.parseState("")
+          }
+          readHistory.running = true
+        }
+      }
+
+      Process {
+        id: readHistory
+        command: ["bash", "-c", "set -o pipefail; f=\"$1/history.jsonl\"; [ -f \"$f\" ] && [ -r \"$f\" ] || exit 3; size=$(stat -Lc %s -- \"$f\") || exit 3; tail -c \"$2\" -- \"$f\" | tail -n \"$3\" || exit 3; [ \"$size\" -le \"$2\" ] || exit 4", "bash", root.directory, String(Model.MAX_HISTORY_BYTES), String(Model.MAX_HISTORY_LINES)]
+        stdout: StdioCollector { id: historyOutput }
+        onExited: function(exitCode) {
+          if (exitCode === 3) {
+            root.storageProblem = "unreadable"
+            root.damaged = 0
+            root.records = []
+            root.startWatching()
+            return
+          }
+          var raw = historyOutput.text
+          if (exitCode === 4) {
+            var nl = raw.indexOf("\n")
+            if (nl !== -1 && nl < raw.length - 1) raw = raw.slice(nl + 1)
+            console.warn("sleep-doctor: history.jsonl exceeded size limit; reading the recent tail only")
+          }
+          var now = Date.now()
+          var history = Model.parseHistory(raw, now)
+          root.damaged = history.damaged
+          root.records = Model.prune(history.records, now)
+          if (root.damaged > 0) {
+            console.warn("sleep-doctor: " + root.damaged + " unreadable lines in history.jsonl; the original is kept in history.damaged.jsonl")
+            saveDamaged.running = true
+          } else {
+            root.startWatching()
+          }
+        }
+      }
+
+      // Hard-link instead of writing a second copy; atomicWrites on historyFile
+      // leaves the original damaged inode intact at history.damaged.jsonl.
+      Process {
+        id: saveDamaged
+        command: ["sh", "-c", "umask 077; src=\"$1/history.jsonl\"; dst=\"$1/history.damaged.jsonl\"; s=$(stat -c %d:%i -- \"$src\") || exit 1; [ \"$s\" = \"$(stat -c %d:%i -- \"$dst\" 2>/dev/null)\" ] || ln -fPT -- \"$src\" \"$dst\"", "sh", root.directory]
+        onExited: function(exitCode) {
+          if (exitCode !== 0) console.warn("sleep-doctor: could not link history.jsonl to history.damaged.jsonl")
+          root.startWatching()
+        }
+      }
     }
   }
 
-  function load() {
-    note = Model.parseState(noteFile.text())
-    var raw = historyFile.text()
-    var history = Model.parseHistory(raw)
-    damaged = history.damaged
-    records = Model.prune(history.records, Date.now())
-    if (damaged > 0) {
-      damagedFile.path = directory + "/history.damaged.jsonl"
-      damagedFile.setText(raw)
-      console.warn("sleep-doctor: " + damaged + " unreadable lines in history.jsonl; a copy is in history.damaged.jsonl")
-    }
+  function startWatching() {
+    Qt.callLater(function() { root.startupActive = false })
     bus.connected = true
     look(latestProc)
   }
 
   FileView {
     id: historyFile
-    blockLoading: true
+    preload: false
     atomicWrites: true
     printErrors: false
-    onLoadFailed: root.storageProblem = "unreadable"
     onSaveFailed: root.storageProblem = "unwritable"
     onSaved: if (root.storageProblem === "unwritable") root.storageProblem = ""
   }
 
   FileView {
     id: noteFile
-    blockLoading: true
+    preload: false
     atomicWrites: true
     printErrors: false
     // Must be on disk before the machine goes down.
-    blockWrites: true
-  }
-
-  FileView {
-    id: damagedFile
-    atomicWrites: true
-    preload: false
-    printErrors: false
     blockWrites: true
   }
 }

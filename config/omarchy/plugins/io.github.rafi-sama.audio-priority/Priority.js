@@ -20,6 +20,9 @@
 var RETURN_MS = 5000
 var MAX_DEVICES = 100
 var MAX_STATE_BYTES = 1048576
+var MAX_LISTING_BYTES = 1048576
+var MAX_LISTING_NODES = 256
+var MAX_NODE_PORTS = 64
 var GLYPHS = { speaker: "󰓃", headphones: "󰋋", headset: "󰋎", display: "󰍹", microphone: "󰍬", webcam: "󰄀" }
 var VIAS = ["builtin", "jack", "usb", "bluetooth", "display", "virtual", "other"]
 
@@ -203,25 +206,32 @@ function cleanText(text, max) {
 
 // The devices in one listing, or null when it can't be read.
 function parseDevices(json, isOutput) {
+  if (typeof json !== "string" || json.length > MAX_LISTING_BYTES) return null
   var nodes
   try { nodes = JSON.parse(json) } catch (e) { return null }
   if (!Array.isArray(nodes)) return null
   var devices = []
-  nodes.forEach(function(node) {
+  var limit = Math.min(nodes.length, MAX_LISTING_NODES)
+  for (var i = 0; i < limit && devices.length < MAX_DEVICES; i++) {
+    var node = nodes[i]
     // A sink's monitor isn't a microphone; auto_null is WirePlumber's stand-in
     // for "no sink at all".
-    if (!node || typeof node.name !== "string" || node.name === "auto_null") return
-    if (!isOutput && node.monitor_source) return
-    parseNode(node, isOutput).forEach(function(d) {
-      if (indexOfId(devices, d.id) < 0) devices.push(d)
-    })
-  })
+    if (!node || typeof node.name !== "string" || node.name.length === 0 || node.name.length > 512 || node.name === "auto_null") continue
+    if (!isOutput && node.monitor_source) continue
+    var parsed = parseNode(node, isOutput)
+    for (var j = 0; j < parsed.length && devices.length < MAX_DEVICES; j++) {
+      if (indexOfId(devices, parsed[j].id) < 0) devices.push(parsed[j])
+    }
+  }
   return devices
 }
 
 function parseNode(node, isOutput) {
-  var props = node.properties || {}
-  var ports = Array.isArray(node.ports) ? node.ports : []
+  var props = isObject(node.properties) ? node.properties : {}
+  var rawPorts = Array.isArray(node.ports) ? node.ports : []
+  var ports = rawPorts.slice(0, MAX_NODE_PORTS).filter(function(p) {
+    return !!p && typeof p === "object" && typeof p.name === "string" && p.name.length > 0 && p.name.length <= 512
+  })
   var bluetooth = /^bluez_(?:output|input)\.([0-9A-Fa-f]{2}(?:[_:][0-9A-Fa-f]{2}){5})/.exec(node.name)
   var isVirtual = !bluetooth && (props["node.virtual"] === "true" || !props["device.api"])
   var base = {
@@ -344,5 +354,5 @@ function parseList(data) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { RETURN_MS, MAX_DEVICES, emptyList, decide, move, edit, forget, rows, overriding, parseDevices, parseState, serialize, cleanText }
+  module.exports = { RETURN_MS, MAX_DEVICES, MAX_LISTING_BYTES, MAX_LISTING_NODES, MAX_NODE_PORTS, emptyList, decide, move, edit, forget, rows, overriding, parseDevices, parseState, serialize, cleanText }
 }

@@ -36,6 +36,12 @@ var SWAP_CHANGE = 0.2
 
 var MAX_RECORDS = 1000
 var MAX_AGE_MS = 90 * 24 * 3600 * 1000
+// Normal records are under 2 KB; these caps keep startup bounded even if a
+// state file grows huge or is corrupted.
+var MAX_RECORD_CHARS = 64 * 1024
+var MAX_HISTORY_BYTES = 4 * 1024 * 1024
+var MAX_HISTORY_LINES = 20000
+var MAX_NOTE_BYTES = 256 * 1024
 
 var ATTENTION = ["lost", "failed", "noDeep", "waking", "drained"]
 var USER_WAKES = ["lid", "power", "sleepKey", "keyboard", "poweredOn"]
@@ -645,28 +651,70 @@ function validSnapshot(s) {
 
 function validRecord(r) {
   return !!r && typeof r === "object" && !Array.isArray(r)
-    && typeof r.start === "number" && typeof r.end === "number" && r.end >= r.start && r.start > 0
-    && typeof r.seconds === "number" && typeof r.suspendSeconds === "number" && typeof r.kind === "string"
+    && typeof r.start === "number" && isFinite(r.start)
+    && typeof r.end === "number" && isFinite(r.end)
+    && r.end >= r.start && r.start > 0
+    && typeof r.seconds === "number" && isFinite(r.seconds)
+    && typeof r.suspendSeconds === "number" && isFinite(r.suspendSeconds)
+    && typeof r.kind === "string"
     && typeof r.boot === "string" && typeof r.lost === "boolean"
-    && (r.deepSeconds === null || typeof r.deepSeconds === "number")
+    && (r.deepSeconds === null || (typeof r.deepSeconds === "number" && isFinite(r.deepSeconds)))
     && (r.cause === null || (!!r.cause && typeof r.cause.id === "string" && typeof r.cause.name === "string"))
     && (r.failure === null || (!!r.failure && typeof r.failure.device === "string" && typeof r.failure.text === "string"))
     && Array.isArray(r.sources) && validSnapshot(r.before) && validSnapshot(r.after)
 }
 
-// One JSON record a line, so damage costs the damaged lines only.
-function parseHistory(text) {
+function isSpace(c) {
+  return c === 32 || c === 9 || c === 13 || c === 11 || c === 12 || c === 160
+}
+
+// One JSON record a line, so damage costs the damaged lines only. Scans in
+// place and keeps at most MAX_RECORDS newest records so oversized or damaged
+// files cannot allocate unbounded arrays. Pass `now` to also drop expired ones.
+function parseHistory(text, now) {
   var out = { records: [], damaged: 0 }
-  String(text || "").split("\n").forEach(function(line) {
-    if (line.trim() === "") return
-    try {
-      var record = JSON.parse(line)
-      if (validRecord(record)) { out.records.push(record); return }
-    } catch (e) {
-      // Counted below.
+  var raw = String(text || "")
+  var checkAge = typeof now === "number" && isFinite(now)
+  var pos = 0
+  var len = raw.length
+  while (pos < len) {
+    var end = raw.indexOf("\n", pos)
+    if (end === -1) end = len
+    if (end - pos > MAX_RECORD_CHARS) {
+      out.damaged++
+    } else if (end > pos) {
+      var a = pos
+      var b = end
+      while (a < b && isSpace(raw.charCodeAt(a))) a++
+      while (b > a && isSpace(raw.charCodeAt(b - 1))) b--
+      if (a < b) {
+        var record = null
+        if (raw.charCodeAt(a) === 123 && raw.charCodeAt(b - 1) === 125) {
+          try {
+            record = JSON.parse(raw.slice(a, b))
+          } catch (e) {
+            record = null
+          }
+        }
+        if (validRecord(record)) {
+          if (!checkAge || now - record.end <= MAX_AGE_MS) {
+            out.records.push(record)
+            if (out.records.length >= MAX_RECORDS * 2) {
+              out.records.sort(function(x, y) { return x.start - y.start })
+              out.records = out.records.slice(-MAX_RECORDS)
+            }
+          }
+        } else {
+          out.damaged++
+        }
+      }
     }
-    out.damaged++
-  })
+    pos = end + 1
+  }
+  if (out.records.length > MAX_RECORDS) {
+    out.records.sort(function(x, y) { return x.start - y.start })
+    out.records = out.records.slice(-MAX_RECORDS)
+  }
   return out
 }
 
@@ -683,6 +731,7 @@ function writeHistory(records) {
 // comes back still has one), how far the journal was read, and which sleep the
 // user has already looked at.
 function parseState(text) {
+  if (typeof text !== "string" || text.length > MAX_NOTE_BYTES) return { before: null, checked: 0, seen: 0 }
   try {
     var s = JSON.parse(text)
     var before = s.before && typeof s.before.boot === "string" && typeof s.before.up === "number" && validSnapshot(s.before) ? s.before : null
