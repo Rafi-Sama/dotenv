@@ -32,6 +32,13 @@ Panel {
       if (!root.opened) root.open()
       else root.pollNow()
     }
+    function openTasksTab(tabName: string): void {
+      var t = String(tabName || "").toLowerCase()
+      if (t === "apps" || t === "processes" || t === "startup") root.taskTab = t
+      root.activeView = "tasks"
+      if (!root.opened) root.open()
+      else root.pollNow()
+    }
   }
 
   Commons.Translations {
@@ -99,8 +106,14 @@ Panel {
   readonly property real refreshIntervalSec: Math.max(0.5, Math.min(10, Number(setting("refreshIntervalSec", 1)) || 1))
   readonly property string tempUnit: String(setting("tempUnit", "C")) === "F" ? "F" : "C"
   readonly property string netUnit: String(setting("netUnit", "bytes")) === "bits" ? "bits" : "bytes"
-  readonly property string processSort: String(setting("processSort", "ram")) === "cpu" ? "cpu" : "ram"
-  readonly property bool groupProcesses: setting("groupProcesses", true) !== false
+  function processSortFallback() {
+    var s = String(setting("processSort", "cpu"))
+    if (s === "ram" || s === "gpu") return s
+    return "cpu"
+  }
+  property string selectedSort: "cpu"
+  readonly property string processSort: selectedSort
+  readonly property bool groupProcesses: true
   readonly property int processCount: Math.max(3, Math.min(12, Number(setting("processCount", 5)) || 5))
   readonly property string accentPreset: {
     var p = String(setting("accentPreset", "orange"))
@@ -113,11 +126,10 @@ Panel {
   readonly property bool tasksOpen: activeView === "tasks"
 
   // Task Manager state
-  property string taskTab: "apps" // "apps" | "processes"
+  property string taskTab: "apps" // "apps" | "processes" | "startup"
   property string taskSortBy: "ram" // "name" | "cpu" | "ram"
   property bool taskSortAsc: false
-  property bool taskGroupProcesses: true
-  property bool taskUserOnly: false
+  property bool taskUserOnly: true
   property string taskSearch: ""
   property string selectedTaskKey: ""
   property string confirmCriticalKey: ""
@@ -125,6 +137,68 @@ Panel {
   property string pendingKillLabel: ""
   property var taskApps: []
   property var taskAllProcesses: []
+  property var expandedTaskGroups: ({})
+  property var startupItems: []
+  property string selectedStartupId: ""
+  property string startupStatusMsg: ""
+  property string pendingStartupLabel: ""
+
+  function toggleTaskGroupExpanded(name) {
+    var key = String(name || "")
+    if (!key) return
+    var next = {}
+    var cur = expandedTaskGroups || {}
+    for (var k in cur) {
+      if (cur[k]) next[k] = true
+    }
+    if (next[key]) delete next[key]
+    else next[key] = true
+    expandedTaskGroups = next
+  }
+
+  function isTaskGroupExpanded(name) {
+    var cur = expandedTaskGroups || {}
+    return cur[String(name || "")] === true
+  }
+
+  readonly property var filteredStartupItems: {
+    var q = String(taskSearch || "").replace(/^\s+|\s+$/g, "").toLowerCase()
+    var list = startupItems || []
+    if (!q) return list
+    var out = []
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i]
+      var hay = (String(it.name || "") + " " + String(it.exec || "") + " " + String(it.description || "") + " " + String(it.id || "")).toLowerCase()
+      if (hay.indexOf(q) !== -1) out.push(it)
+    }
+    return out
+  }
+
+  readonly property var selectedStartupItem: {
+    var list = filteredStartupItems || []
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id || "") === selectedStartupId) return list[i]
+    }
+    return null
+  }
+
+  readonly property int enabledStartupCount: {
+    var list = startupItems || []
+    var count = 0
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].enabled === true) count++
+    }
+    return count
+  }
+
+  function toggleStartupItem(fileId, enable, labelName) {
+    var idStr = String(fileId || "")
+    if (!/^[A-Za-z0-9._-]+\.(desktop|service|timer)$/.test(idStr)) return
+    if (startupToggleProc.running) return
+    pendingStartupLabel = (enable ? "Enabled " : "Disabled ") + String(labelName || idStr)
+    startupToggleProc.command = [root.collectorScript, "--toggle-startup", idStr, enable ? "enable" : "disable"]
+    startupToggleProc.running = true
+  }
 
   // Live metrics state
   property real prevCpuTotal: -1
@@ -164,6 +238,7 @@ Panel {
   property int fanRpm: -1
 
   property bool netPresent: false
+  property bool netWireless: false
   property string netIface: ""
   property string netIp: ""
   property real netRxBytes: 0
@@ -183,6 +258,84 @@ Panel {
   property int storageMountedCount: 0
   property var storageDrives: []
   property var rawProcesses: []
+  property var expandedGroups: ({})
+
+  function toggleGroupExpanded(name) {
+    var key = String(name || "")
+    if (!key) return
+    var next = {}
+    var cur = expandedGroups || {}
+    for (var k in cur) {
+      if (cur[k]) next[k] = true
+    }
+    if (next[key]) delete next[key]
+    else next[key] = true
+    expandedGroups = next
+  }
+
+  function isGroupExpanded(name) {
+    var cur = expandedGroups || {}
+    return cur[String(name || "")] === true
+  }
+
+  function processGpuMemBytes(item) {
+    if (!item) return 0
+    var vram = Number(item.gpuVramBytes) || 0
+    var gtt = Number(item.gpuGttBytes) || 0
+    return vram > 0 ? vram : gtt
+  }
+
+  function formatProcessRight(item) {
+    if (!item) return ""
+    var cpuVal = Math.round(Number(item.cpu) || 0)
+    if (root.processSort === "gpu") {
+      var gpuVal = Number(item.gpu) || 0
+      var gpuStr = gpuVal >= 10 || gpuVal === 0 ? Math.round(gpuVal) + "%" : gpuVal.toFixed(1) + "%"
+      var gmem = processGpuMemBytes(item)
+      return "GPU " + gpuStr + " • " + (gmem > 0 ? root.formatSize(gmem, true) : root.formatSize(item.rssBytes, true))
+    }
+    if (root.processSort === "cpu") {
+      return "CPU " + cpuVal + "% • " + root.formatSize(item.rssBytes, true)
+    }
+    return root.formatSize(item.rssBytes, true) + " • CPU " + cpuVal + "%"
+  }
+
+  function processFraction(item) {
+    if (!item) return 0.02
+    if (root.processSort === "gpu") {
+      if (root.topProcessMaxGpu > 0) {
+        return Math.max(0.02, Math.min(1, (Number(item.gpu) || 0) / root.topProcessMaxGpu))
+      }
+      return Math.max(0.02, Math.min(1, processGpuMemBytes(item) / root.topProcessMaxGpuMem))
+    }
+    var val = root.processSort === "cpu" ? (Number(item.cpu) || 0) : (Number(item.rssBytes) || 0)
+    return Math.max(0.02, Math.min(1, val / root.topProcessMaxMetric))
+  }
+
+  function sortProcessItems(list) {
+    var mode = root.processSort
+    list.sort(function(a, b) {
+      if (mode === "gpu") {
+        if (b.gpu !== a.gpu) return b.gpu - a.gpu
+        var bv = Number(b.gpuVramBytes) || 0
+        var av = Number(a.gpuVramBytes) || 0
+        if (bv !== av) return bv - av
+        var bg = Number(b.gpuGttBytes) || 0
+        var ag = Number(a.gpuGttBytes) || 0
+        if (bg !== ag) return bg - ag
+        if (b.rssBytes !== a.rssBytes) return b.rssBytes - a.rssBytes
+        return b.cpu - a.cpu
+      }
+      if (mode === "cpu") {
+        if (b.cpu !== a.cpu) return b.cpu - a.cpu
+        if (b.rssBytes !== a.rssBytes) return b.rssBytes - a.rssBytes
+        return b.gpu - a.gpu
+      }
+      if (b.rssBytes !== a.rssBytes) return b.rssBytes - a.rssBytes
+      if (b.cpu !== a.cpu) return b.cpu - a.cpu
+      return b.gpu - a.gpu
+    })
+  }
 
   property var cpuHistory: []
   property int cpuHistoryVersion: 0
@@ -201,56 +354,57 @@ Panel {
   readonly property var displayedProcesses: {
     var src = rawProcesses || []
     if (src.length === 0) return []
-    var items = []
-    if (groupProcesses) {
-      var map = {}
-      for (var i = 0; i < src.length; i++) {
-        var p = src[i]
-        var key = String(p.name || "process")
-        if (!map[key]) {
-          map[key] = {
-            name: key,
-            pid: p.pid,
-            count: 1,
-            cpu: Number(p.cpu) || 0,
-            rssBytes: Number(p.rssBytes) || 0,
-            topPidRss: Number(p.rssBytes) || 0
-          }
-        } else {
-          var g = map[key]
-          g.count += 1
-          g.cpu += Number(p.cpu) || 0
-          g.rssBytes += Number(p.rssBytes) || 0
-          if ((Number(p.rssBytes) || 0) > g.topPidRss) {
-            g.topPidRss = Number(p.rssBytes) || 0
-            g.pid = p.pid
-          }
-        }
+    var map = {}
+    for (var i = 0; i < src.length; i++) {
+      var p = src[i]
+      var key = String(p.name || "process")
+      var child = {
+        name: key,
+        pid: Number(p.pid) || 0,
+        cpu: Number(p.cpu) || 0,
+        rssBytes: Number(p.rssBytes) || 0,
+        gpu: Number(p.gpu) || 0,
+        gpuVramBytes: Number(p.gpuVramBytes) || 0,
+        gpuGttBytes: Number(p.gpuGttBytes) || 0
       }
-      for (var k in map) items.push(map[k])
-    } else {
-      for (var j = 0; j < src.length; j++) {
-        var r = src[j]
-        items.push({
-          name: String(r.name || "process"),
-          pid: r.pid,
+      if (!map[key]) {
+        map[key] = {
+          name: key,
+          pid: child.pid,
           count: 1,
-          cpu: Number(r.cpu) || 0,
-          rssBytes: Number(r.rssBytes) || 0
-        })
+          cpu: child.cpu,
+          rssBytes: child.rssBytes,
+          gpu: child.gpu,
+          gpuVramBytes: child.gpuVramBytes,
+          gpuGttBytes: child.gpuGttBytes,
+          topPidRss: child.rssBytes,
+          items: [child]
+        }
+      } else {
+        var g = map[key]
+        g.count += 1
+        g.cpu += child.cpu
+        g.rssBytes += child.rssBytes
+        g.gpu += child.gpu
+        g.gpuVramBytes += child.gpuVramBytes
+        g.gpuGttBytes += child.gpuGttBytes
+        g.items.push(child)
+        if (child.rssBytes > g.topPidRss) {
+          g.topPidRss = child.rssBytes
+          g.pid = child.pid
+        }
       }
     }
 
-    var sortByCpu = root.processSort === "cpu"
-    items.sort(function(a, b) {
-      if (sortByCpu) {
-        if (b.cpu !== a.cpu) return b.cpu - a.cpu
-        return b.rssBytes - a.rssBytes
-      }
-      if (b.rssBytes !== a.rssBytes) return b.rssBytes - a.rssBytes
-      return b.cpu - a.cpu
-    })
+    var items = []
+    for (var k in map) {
+      var grp = map[k]
+      grp.gpu = Math.min(100, grp.gpu)
+      root.sortProcessItems(grp.items)
+      items.push(grp)
+    }
 
+    root.sortProcessItems(items)
     return items.slice(0, root.processCount)
   }
 
@@ -259,6 +413,28 @@ Panel {
     if (!list || list.length === 0) return 1
     if (processSort === "cpu") return Math.max(1, Number(list[0].cpu) || 1)
     return Math.max(1, Number(list[0].rssBytes) || 1)
+  }
+
+  readonly property real topProcessMaxGpu: {
+    var list = displayedProcesses
+    if (!list || list.length === 0) return 0
+    var maxVal = 0
+    for (var i = 0; i < list.length; i++) {
+      var g = Number(list[i].gpu) || 0
+      if (g > maxVal) maxVal = g
+    }
+    return maxVal
+  }
+
+  readonly property real topProcessMaxGpuMem: {
+    var list = displayedProcesses
+    if (!list || list.length === 0) return 1
+    var maxVal = 1
+    for (var i = 0; i < list.length; i++) {
+      var gm = processGpuMemBytes(list[i])
+      if (gm > maxVal) maxVal = gm
+    }
+    return maxVal
   }
 
   readonly property var taskRows: {
@@ -286,78 +462,100 @@ Panel {
           rssBytes: Number(a.rssBytes) || 0
         })
       }
-    } else {
+    } else if (taskTab === "processes") {
       var src = taskAllProcesses || []
-      if (taskGroupProcesses) {
-        var map = {}
-        for (var j = 0; j < src.length; j++) {
-          var p = src[j]
-          var pRisk = String(p.risk || "user")
-          var pOwned = p.owned !== false
-          if (taskUserOnly && (pRisk !== "user" || !pOwned)) continue
-          var pname = String(p.name || "process")
-          if (!map[pname]) {
-            map[pname] = {
-              key: "grp:" + pname,
-              kind: "group",
-              name: pname,
-              appClass: pname,
-              risk: pRisk,
-              owned: pOwned,
-              pids: [Number(p.pid)],
-              topPid: Number(p.pid),
-              topPidRss: Number(p.rssBytes) || 0,
-              cpu: Number(p.cpu) || 0,
-              rssBytes: Number(p.rssBytes) || 0
-            }
-          } else {
-            var g = map[pname]
-            g.pids.push(Number(p.pid))
-            g.cpu += Number(p.cpu) || 0
-            g.rssBytes += Number(p.rssBytes) || 0
-            if (pRisk === "critical") g.risk = "critical"
-            else if (pRisk === "service" && g.risk === "user") g.risk = "service"
-            if (!pOwned) g.owned = false
-            if ((Number(p.rssBytes) || 0) > g.topPidRss) {
-              g.topPidRss = Number(p.rssBytes) || 0
-              g.topPid = Number(p.pid)
-            }
+      var map = {}
+      for (var j = 0; j < src.length; j++) {
+        var p = src[j]
+        var pRisk = String(p.risk || "user")
+        var pOwned = p.owned !== false
+        if (taskUserOnly && (pRisk !== "user" || !pOwned)) continue
+        var pname = String(p.name || "process")
+        var childObj = {
+          key: "pid:" + Number(p.pid),
+          kind: "child",
+          name: pname,
+          appClass: pname,
+          groupName: pname,
+          risk: pRisk,
+          owned: pOwned,
+          subtitle: "PID " + Number(p.pid) + " • " + String(p.state || "S"),
+          address: "",
+          pids: [Number(p.pid)],
+          cpu: Number(p.cpu) || 0,
+          rssBytes: Number(p.rssBytes) || 0,
+          hasChildren: false,
+          isExpanded: false,
+          childCount: 1
+        }
+        if (!map[pname]) {
+          map[pname] = {
+            key: "grp:" + pname,
+            kind: "group",
+            name: pname,
+            appClass: pname,
+            groupName: pname,
+            risk: pRisk,
+            owned: pOwned,
+            pids: [Number(p.pid)],
+            topPid: Number(p.pid),
+            topPidRss: Number(p.rssBytes) || 0,
+            cpu: Number(p.cpu) || 0,
+            rssBytes: Number(p.rssBytes) || 0,
+            members: [childObj]
+          }
+        } else {
+          var g = map[pname]
+          g.pids.push(Number(p.pid))
+          g.cpu += Number(p.cpu) || 0
+          g.rssBytes += Number(p.rssBytes) || 0
+          g.members.push(childObj)
+          if (pRisk === "critical") g.risk = "critical"
+          else if (pRisk === "service" && g.risk === "user") g.risk = "service"
+          if (!pOwned) g.owned = false
+          if ((Number(p.rssBytes) || 0) > g.topPidRss) {
+            g.topPidRss = Number(p.rssBytes) || 0
+            g.topPid = Number(p.pid)
           }
         }
-        for (var k in map) {
-          var item = map[k]
-          var hayG = (item.name + " " + item.pids.join(" ")).toLowerCase()
-          if (q && hayG.indexOf(q) === -1) continue
-          item.subtitle = item.pids.length > 1
-            ? strings.tn("processes.count", item.pids.length).arg(item.pids.length)
-            : "PID " + item.topPid
-          rows.push(item)
-        }
-      } else {
-        for (var m = 0; m < src.length; m++) {
-          var pr = src[m]
-          var prRisk = String(pr.risk || "user")
-          var prOwned = pr.owned !== false
-          if (taskUserOnly && (prRisk !== "user" || !prOwned)) continue
-          var pid = Number(pr.pid)
-          var nm = String(pr.name || "process")
-          var hayP = (nm + " " + pid).toLowerCase()
-          if (q && hayP.indexOf(q) === -1) continue
-          rows.push({
-            key: "pid:" + pid,
-            kind: "proc",
-            name: nm,
-            appClass: nm,
-            risk: prRisk,
-            owned: prOwned,
-            subtitle: "PID " + pid + " • " + String(pr.state || "S"),
-            address: "",
-            pids: [pid],
-            cpu: Number(pr.cpu) || 0,
-            rssBytes: Number(pr.rssBytes) || 0
-          })
+      }
+
+      var groups = []
+      for (var k in map) {
+        var item = map[k]
+        var hayG = (item.name + " " + item.pids.join(" ")).toLowerCase()
+        if (q && hayG.indexOf(q) === -1) continue
+        item.hasChildren = item.members.length > 1
+        item.childCount = item.members.length
+        item.isExpanded = item.hasChildren && root.isTaskGroupExpanded(item.name)
+        item.subtitle = item.hasChildren
+          ? strings.tn("processes.count", item.childCount).arg(item.childCount)
+          : "PID " + item.topPid
+        groups.push(item)
+      }
+
+      var gSortKey = root.taskSortBy
+      var gAsc = root.taskSortAsc
+      var cmpFn = function(x, y) {
+        var cmp = 0
+        if (gSortKey === "name") cmp = x.name.toLowerCase().localeCompare(y.name.toLowerCase())
+        else if (gSortKey === "cpu") cmp = (x.cpu - y.cpu) || (x.rssBytes - y.rssBytes)
+        else cmp = (x.rssBytes - y.rssBytes) || (x.cpu - y.cpu)
+        return gAsc ? cmp : -cmp
+      }
+      groups.sort(cmpFn)
+
+      for (var gi = 0; gi < groups.length; gi++) {
+        var gr = groups[gi]
+        rows.push(gr)
+        if (gr.isExpanded) {
+          gr.members.sort(cmpFn)
+          for (var mi = 0; mi < gr.members.length; mi++) {
+            rows.push(gr.members[mi])
+          }
         }
       }
+      return rows
     }
 
     var sortKey = root.taskSortBy
@@ -381,18 +579,116 @@ Panel {
   }
 
   function resolveTaskIcon(nameOrClass) {
-    var s = String(nameOrClass || "").trim()
+    var s = String(nameOrClass || "").replace(/^[^\w]+/, "").trim()
     if (!s) return ""
     var rev = DesktopEntries.applications.values.length
-    var slug = s.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")
-    var p = Quickshell.iconPath(s, true) || Quickshell.iconPath(slug, true)
-    if (p) return p
-    var entry = DesktopEntries.heuristicLookup(s) || DesktopEntries.heuristicLookup(slug)
-    if (entry && entry.icon) {
-      var ic = String(entry.icon)
-      return ic.charAt(0) === "/" ? "file://" + encodeURI(ic) : Quickshell.iconPath(ic, true)
+    var low = s.toLowerCase()
+    var slug = low.replace(/[^a-z0-9._-]+/g, "-")
+    // Force full-color system icons where icon theme lookups return blank or dark monochrome glyphs
+    var directFiles = {
+      "fcitx": "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.png",
+      "fcitx5": "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.png",
+      "org.fcitx.fcitx5": "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.png",
+      "omarchy-fcitx5": "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.png",
+      "superwhisper": "file:///usr/share/icons/hicolor/128x128/apps/superwhisper.png",
+      "superwhisper-indicator": "file:///usr/share/icons/hicolor/128x128/apps/superwhisper.png",
+      "freedownloadmanager": "file:///usr/share/icons/hicolor/256x256/apps/freedownloadmanager.png",
+      "fdm": "file:///usr/share/icons/hicolor/256x256/apps/freedownloadmanager.png",
+      "1password": "file:///usr/share/icons/hicolor/256x256/apps/1password.png",
+      "liminesnappersync": "file:///usr/share/icons/hicolor/128x128/apps/LimineSnapperSync.png",
+      "limine-snapper-notify": "file:///usr/share/icons/hicolor/128x128/apps/LimineSnapperSync.png",
+      "limine-restore-notify": "file:///usr/share/icons/hicolor/128x128/apps/LimineSnapperSync.png"
+    }
+    if (directFiles[low]) return directFiles[low]
+    var aliases = {
+      "chrome": ["google-chrome", "com.google.Chrome", "chromium"],
+      "chrome_crashpad_handler": ["google-chrome"],
+      "crashpad_handler": ["google-chrome"],
+      "google-chrome": ["google-chrome", "com.google.Chrome"],
+      "chromium": ["chromium", "chromium-browser"],
+      "agy": ["omarchy-agent-agy"],
+      "org.omarchy.agent": ["omarchy-agent-agy", "antigravity"],
+      "antigravity": ["omarchy-agent-agy", "antigravity", "antigravity-ide"],
+      "antigravity-ide": ["antigravity", "antigravity-ide"],
+      "quickshell": ["org.quickshell", "quickshell"],
+      "warp-taskbar": ["com.cloudflare.WarpTaskbar", "com.cloudflare.warp", "warp-taskbar"],
+      "warp-svc": ["com.cloudflare.warp", "com.cloudflare.WarpTaskbar"],
+      "cloudflare warp": ["com.cloudflare.WarpTaskbar", "com.cloudflare.warp"],
+      "fdm": ["freedownloadmanager", "freedownloadmanager_fdm_up", "fdm"],
+      "vscode": ["code", "code-oss", "visual-studio-code"],
+      "code": ["code", "code-oss", "visual-studio-code"],
+      "firefox": ["firefox"],
+      "kitty": ["kitty"],
+      "kitten": ["kitty"],
+      "foot": ["foot"],
+      "foot-server": ["foot"],
+      "1password": ["1password"],
+      "superwhisper": ["superwhisper"],
+      "superwhisper-indicator": ["superwhisper"],
+      "voxtype": ["voxtype"],
+      "limine-snapper-notify": ["LimineSnapperSync"],
+      "limine-restore-notify": ["LimineSnapperSync"],
+      "fcitx5": ["org.fcitx.Fcitx5", "fcitx"],
+      "org.fcitx.fcitx5": ["org.fcitx.Fcitx5", "fcitx"],
+      "print-applet": ["printer"],
+      "system-config-printer-applet": ["printer"]
+    }
+    var candidates = [s, slug]
+    if (aliases[low]) {
+      for (var ai = 0; ai < aliases[low].length; ai++) {
+        candidates.push(aliases[low][ai])
+      }
+    }
+    for (var i = 0; i < candidates.length; i++) {
+      var cand = candidates[i]
+      var p = Quickshell.iconPath(cand, true)
+      if (p) return p
+    }
+    for (var j = 0; j < candidates.length; j++) {
+      var entry = DesktopEntries.heuristicLookup(candidates[j])
+      if (entry && entry.icon) {
+        var ic = String(entry.icon)
+        var resolved = ic.charAt(0) === "/" ? "file://" + encodeURI(ic) : Quickshell.iconPath(ic, true)
+        if (resolved) return resolved
+      }
     }
     return ""
+  }
+
+  function processFallbackGlyph(name) {
+    var low = String(name || "").toLowerCase()
+    if (low === "kitty" || low === "kitten" || low === "alacritty" || low === "foot" || low === "foot-server" || low === "ghostty"
+        || low === "bash" || low === "zsh" || low === "sh" || low === "fish" || low === "socat"
+        || low === "cat" || low === "head" || low === "sleep" || low === "waitpid" || low === "inotifywait") return "󰆍"
+    if (low === "hyprland" || low === "start-hyprland" || low === "xwayland" || low === "greetd" || low === "uwsm"
+        || low.indexOf("hyprlan") !== -1 || low.indexOf("monitor") !== -1) return "󰍹"
+    if (low.indexOf("python") === 0) return "󰌠"
+    if (low.indexOf("print") !== -1 || low === "cupsd") return "󰐪"
+    if (low.indexOf("fcitx") !== -1) return "󰌌"
+    if (low.indexOf("superwhisper") !== -1 || low.indexOf("voxtype") !== -1) return "󰍬"
+    if (low === "bluetoothd" || low === "bt-agent" || low.indexOf("bluetooth") !== -1) return "󰂯"
+    if (low === "networkmanager" || low === "nmcli" || low === "wpa_supplicant") return "󰖩"
+    if (low === "pipewire" || low === "pipewire-pulse" || low === "wireplumber" || low === "pactl" || low === "rtkit-daemon" || low === "filter-chain" || low === "mpris-proxy") return "󰕾"
+    if (low === "polkitd" || low.indexOf("keyring") !== -1 || low.indexOf("sleep-lock") !== -1 || low === "gcr-ssh-agent" || low === "p11-kit-server") return "󰌾"
+    if (low === "upowerd" || low.indexOf("power-profiles") !== -1) return "󰚥"
+    if (low === "udisksd" || low.indexOf("gvfs") !== -1 || low.indexOf("drive") !== -1 || low === "fusermount3"
+        || low.indexOf("diskutility") !== -1 || low === "xdg-user-dirs" || low === "xdg-user-dirs-update") return "󰋊"
+    if (low === "wl-copy" || low === "wl-paste") return "󰆏"
+    if (low.indexOf("clock") !== -1 || low.indexOf("timesyn") !== -1) return "󰅐"
+    if (low.indexOf("crash") !== -1 || low.indexOf("bug") !== -1) return "󰨰"
+    if (low.indexOf("migrate") !== -1 || low.indexOf("notify") !== -1 || low === "fumon") return "󰂜"
+    if (low === "gpu-screen-recorder" || low === "hyprsunset") return "󰍹"
+    if (low === "systemd" || low.indexOf("systemd-") === 0 || low === "(sd-pam)" || low.indexOf("dbus-") === 0
+        || low === "dconf-service" || low.indexOf("xdg-") === 0 || low.indexOf("at-spi") === 0
+        || low === "gdbus" || low === "systemctl" || low === "journalctl" || low === "owed" || low === "warp-svc"
+        || low.indexOf("podman") === 0 || low.indexOf("omarchy-tailscale") === 0) return "󰒓"
+    return "󰣆"
+  }
+
+  function setDashboardSort(mode) {
+    var m = (mode === "ram" || mode === "gpu") ? mode : "cpu"
+    root.selectedSort = m
+    root.updateSetting("processSort", m)
   }
 
   function setTaskSort(col) {
@@ -730,6 +1026,7 @@ Panel {
           netUpHistory = []
         }
         netPresent = true
+        netWireless = d.network.wireless === true
         netIface = newIface
         netIp = String(d.network.ip || "")
         netRxBytes = Number(d.network.rxBytes) || 0
@@ -762,9 +1059,25 @@ Panel {
     } catch (e) {}
   }
 
+  function applyStartupPayload(raw) {
+    try {
+      var d = JSON.parse(raw)
+      if (Array.isArray(d.items)) {
+        startupItems = d.items
+      }
+      if (d.ok === false && d.error) {
+        startupStatusMsg = "Error: " + String(d.error)
+      }
+    } catch (e) {}
+  }
+
   function pollNow() {
     if (root.opened && root.tasksOpen) {
-      if (!tasksProc.running) tasksProc.running = true
+      if (root.taskTab === "startup") {
+        if (!startupProc.running) startupProc.running = true
+      } else {
+        if (!tasksProc.running) tasksProc.running = true
+      }
     } else if (root.opened) {
       if (!fullProc.running) fullProc.running = true
     } else {
@@ -786,7 +1099,10 @@ Panel {
     if (root.opened) pollNow()
   }
 
-  Component.onCompleted: pollNow()
+  Component.onCompleted: {
+    root.selectedSort = root.processSortFallback()
+    pollNow()
+  }
 
   Process {
     id: barProc
@@ -810,6 +1126,31 @@ Panel {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.applyTasksPayload(text)
+    }
+  }
+
+  Process {
+    id: startupProc
+    command: [root.collectorScript, "--startup"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.applyStartupPayload(text)
+    }
+  }
+
+  Process {
+    id: startupToggleProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.applyStartupPayload(text)
+    }
+    onExited: function(exitCode) {
+      if (exitCode === 0) {
+        root.startupStatusMsg = root.pendingStartupLabel || "Updated startup app"
+      } else if (root.startupStatusMsg === "") {
+        root.startupStatusMsg = "Failed to update startup app"
+      }
+      root.pendingStartupLabel = ""
     }
   }
 
@@ -1137,23 +1478,11 @@ Panel {
           // ---- Header ----
           Item {
             width: parent.width
-            implicitHeight: Math.max(headerIcon.implicitHeight, headerLabels.implicitHeight, settingsBtn.implicitHeight)
-
-            Text {
-              id: headerIcon
-              textFormat: Text.PlainText
-              text: "󰻠"
-              color: root.accent
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.display
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-            }
+            implicitHeight: Math.max(headerLabels.implicitHeight, settingsBtn.implicitHeight)
 
             Column {
               id: headerLabels
-              anchors.left: headerIcon.right
-              anchors.leftMargin: Style.space(10)
+              anchors.left: parent.left
               anchors.right: headerActions.left
               anchors.rightMargin: Style.space(8)
               anchors.verticalCenter: parent.verticalCenter
@@ -1269,8 +1598,22 @@ Panel {
 
                 // Q1: CPU
                 Item {
+                  id: cpuCell
                   width: telemetryGrid.halfWidth
                   height: topGridRow.cellH
+                  readonly property bool selected: root.processSort === "cpu"
+
+                  Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Style.space(2)
+                    radius: Math.max(0, telemetryGrid.radius - Style.space(2))
+                    color: cpuCell.selected
+                      ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.10)
+                      : (cpuCellMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.045) : "transparent")
+                    border.width: cpuCell.selected ? 1 : 0
+                    border.color: cpuCell.selected ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85) : "transparent"
+                    Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+                  }
 
                   Column {
                     id: cpuCellCol
@@ -1284,14 +1627,16 @@ Panel {
                     Row {
                       width: parent.width
                       Text {
+                        id: cpuTitleText
                         textFormat: Text.PlainText
                         text: strings.t("grid.cpu")
-                        color: root.muted
+                        color: cpuCell.selected ? root.accent : root.muted
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.bodySmall
+                        font.bold: cpuCell.selected
                         anchors.baseline: cpuPctText.baseline
                       }
-                      Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - cpuPctText.implicitWidth); height: 1 }
+                      Item { width: Math.max(0, parent.width - cpuTitleText.implicitWidth - cpuPctText.implicitWidth); height: 1 }
                       Text {
                         id: cpuPctText
                         textFormat: Text.PlainText
@@ -1306,6 +1651,7 @@ Panel {
                     LoadHistoryChart {
                       width: parent.width
                       height: Style.space(26)
+                      opacity: cpuCell.selected ? 1.0 : 0.72
                       active: root.opened && root.activeView === "dashboard"
                       samples: root.cpuHistory
                       samplesVersion: root.cpuHistoryVersion
@@ -1364,6 +1710,14 @@ Panel {
                       }
                     }
                   }
+
+                  MouseArea {
+                    id: cpuCellMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.setDashboardSort("cpu")
+                  }
                 }
 
                 // Vertical Divider
@@ -1375,8 +1729,22 @@ Panel {
 
                 // Q2: Memory
                 Item {
+                  id: memCell
                   width: topGridRow.width - telemetryGrid.halfWidth - 1
                   height: topGridRow.cellH
+                  readonly property bool selected: root.processSort === "ram"
+
+                  Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Style.space(2)
+                    radius: Math.max(0, telemetryGrid.radius - Style.space(2))
+                    color: memCell.selected
+                      ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.10)
+                      : (memCellMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.045) : "transparent")
+                    border.width: memCell.selected ? 1 : 0
+                    border.color: memCell.selected ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85) : "transparent"
+                    Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+                  }
 
                   Item {
                     anchors.fill: parent
@@ -1394,14 +1762,16 @@ Panel {
                         id: memHdrRow
                         width: parent.width
                         Text {
+                          id: memTitleText
                           textFormat: Text.PlainText
                           text: strings.t("grid.memory")
-                          color: root.muted
+                          color: memCell.selected ? root.accent : root.muted
                           font.family: root.fontFamily
                           font.pixelSize: Style.font.bodySmall
+                          font.bold: memCell.selected
                           anchors.baseline: memPctText.baseline
                         }
-                        Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - memPctText.implicitWidth); height: 1 }
+                        Item { width: Math.max(0, parent.width - memTitleText.implicitWidth - memPctText.implicitWidth); height: 1 }
                         Text {
                           id: memPctText
                           textFormat: Text.PlainText
@@ -1419,6 +1789,7 @@ Panel {
                       height: Style.space(34)
                       anchors.bottom: memSubText.top
                       anchors.bottomMargin: Style.space(8)
+                      opacity: memCell.selected ? 1.0 : 0.72
                       active: root.opened && root.activeView === "dashboard"
                       samples: root.memHistory
                       samplesVersion: root.memHistoryVersion
@@ -1443,6 +1814,14 @@ Panel {
                       elide: Text.ElideRight
                     }
                   }
+
+                  MouseArea {
+                    id: memCellMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.setDashboardSort("ram")
+                  }
                 }
               }
 
@@ -1461,8 +1840,22 @@ Panel {
 
                 // Q3: GPU
                 Item {
+                  id: gpuCell
                   width: telemetryGrid.halfWidth
                   height: bottomGridRow.cellH
+                  readonly property bool selected: root.gpuPresent && root.processSort === "gpu"
+
+                  Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Style.space(2)
+                    radius: Math.max(0, telemetryGrid.radius - Style.space(2))
+                    color: gpuCell.selected
+                      ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.10)
+                      : (gpuCellMouse.containsMouse && root.gpuPresent ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.045) : "transparent")
+                    border.width: gpuCell.selected ? 1 : 0
+                    border.color: gpuCell.selected ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85) : "transparent"
+                    Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+                  }
 
                   Item {
                     anchors.fill: parent
@@ -1479,14 +1872,16 @@ Panel {
                       Row {
                         width: parent.width
                         Text {
+                          id: gpuTitleText
                           textFormat: Text.PlainText
                           text: strings.t("grid.gpu")
-                          color: root.muted
+                          color: gpuCell.selected ? root.accent : root.muted
                           font.family: root.fontFamily
                           font.pixelSize: Style.font.bodySmall
+                          font.bold: gpuCell.selected
                           anchors.baseline: gpuPctText.baseline
                         }
-                        Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - gpuPctText.implicitWidth); height: 1 }
+                        Item { width: Math.max(0, parent.width - gpuTitleText.implicitWidth - gpuPctText.implicitWidth); height: 1 }
                         Text {
                           id: gpuPctText
                           textFormat: Text.PlainText
@@ -1501,6 +1896,7 @@ Panel {
                       LoadHistoryChart {
                         width: parent.width
                         height: Style.space(26)
+                        opacity: gpuCell.selected ? 1.0 : 0.72
                         active: root.opened && root.activeView === "dashboard"
                         samples: root.gpuHistory
                         samplesVersion: root.gpuHistoryVersion
@@ -1521,6 +1917,15 @@ Panel {
                         elide: Text.ElideRight
                       }
                     }
+                  }
+
+                  MouseArea {
+                    id: gpuCellMouse
+                    anchors.fill: parent
+                    enabled: root.gpuPresent
+                    hoverEnabled: true
+                    cursorShape: root.gpuPresent ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: root.setDashboardSort("gpu")
                   }
                 }
 
@@ -1550,6 +1955,7 @@ Panel {
                       Row {
                         width: parent.width
                         Text {
+                          id: diskTitleText
                           textFormat: Text.PlainText
                           text: telemetryGrid.primaryDrive
                             ? (strings.t("grid.disk") + " " + String(telemetryGrid.primaryDrive.mount || "/"))
@@ -1559,7 +1965,7 @@ Panel {
                           font.pixelSize: Style.font.bodySmall
                           anchors.baseline: diskPctText.baseline
                         }
-                        Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - diskPctText.implicitWidth); height: 1 }
+                        Item { width: Math.max(0, parent.width - diskTitleText.implicitWidth - diskPctText.implicitWidth); height: 1 }
                         Text {
                           id: diskPctText
                           textFormat: Text.PlainText
@@ -1705,15 +2111,11 @@ Panel {
 
                 Row {
                   id: fanThermItem
-                  readonly property bool showFan: root.fanRpm >= 0
-                  readonly property bool showPower: !showFan && root.gpuPowerW >= 0 && root.gpuClockMhz >= 0
                   spacing: Style.space(5)
                   Text {
                     textFormat: Text.PlainText
-                    text: fanThermItem.showFan
-                      ? String(root.fanRpm)
-                      : (fanThermItem.showPower ? (root.gpuPowerW + "W") : root.load1.toFixed(2))
-                    color: root.foreground
+                    text: root.fanRpm >= 0 ? String(root.fanRpm) : "—"
+                    color: root.fanRpm >= 0 ? root.foreground : root.muted
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
                     font.bold: true
@@ -1722,9 +2124,7 @@ Panel {
                   Text {
                     id: fanThermLbl
                     textFormat: Text.PlainText
-                    text: fanThermItem.showFan
-                      ? strings.t("thermals.fanRpm")
-                      : (fanThermItem.showPower ? strings.t("thermals.power") : strings.t("thermals.load1m"))
+                    text: strings.t("thermals.fanRpm")
                     color: root.muted
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.bodySmall
@@ -1750,29 +2150,79 @@ Panel {
               width: parent.width
               spacing: Style.space(8)
 
-              Text {
-                width: parent.width - netTotalsText.implicitWidth - parent.spacing
-                textFormat: Text.PlainText
-                text: root.netPresent
-                  ? (strings.t("network.title") + " · " + root.netIface + (root.netIp !== "" ? " · " + root.netIp : ""))
-                  : (strings.t("network.title") + " · " + strings.t("network.offline"))
-                color: root.muted
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                elide: Text.ElideRight
+              Row {
+                width: parent.width - netTotalsRow.implicitWidth - parent.spacing
+                spacing: Style.space(5)
                 anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                  textFormat: Text.PlainText
+                  text: root.netPresent ? (root.netWireless ? "󰖩" : "󰈀") : "󰖪"
+                  color: root.netPresent ? root.accent : root.muted
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                  anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                  width: Math.max(0, parent.width - parent.children[0].implicitWidth - parent.spacing)
+                  textFormat: Text.PlainText
+                  text: root.netPresent
+                    ? (strings.t("network.title") + " · " + root.netIface + (root.netIp !== "" ? " · " + root.netIp : ""))
+                    : (strings.t("network.title") + " · " + strings.t("network.offline"))
+                  color: root.muted
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  elide: Text.ElideRight
+                  anchors.verticalCenter: parent.verticalCenter
+                }
               }
 
-              Text {
-                id: netTotalsText
-                textFormat: Text.PlainText
-                text: root.netPresent
-                  ? ("↓ " + root.formatNetTotal(root.netRxBytes) + "  ↑ " + root.formatNetTotal(root.netTxBytes))
-                  : ""
-                color: root.muted
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+              Row {
+                id: netTotalsRow
+                visible: root.netPresent
+                spacing: Style.space(8)
                 anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                  spacing: Style.space(3)
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "󰇚"
+                    color: root.netDownColor
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                  Text {
+                    textFormat: Text.PlainText
+                    text: root.formatNetTotal(root.netRxBytes)
+                    color: root.muted
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                }
+
+                Row {
+                  spacing: Style.space(3)
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "󰕒"
+                    color: root.netUpColor
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                  Text {
+                    textFormat: Text.PlainText
+                    text: root.formatNetTotal(root.netTxBytes)
+                    color: root.muted
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+                }
               }
             }
 
@@ -1787,15 +2237,28 @@ Panel {
 
                 Row {
                   width: parent.width
-                  Text {
-                    textFormat: Text.PlainText
-                    text: "↓ " + strings.t("network.down")
-                    color: root.muted
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
-                    anchors.baseline: netDownRateText.baseline
+                  Row {
+                    id: netDownLblRow
+                    spacing: Style.space(4)
+                    anchors.verticalCenter: netDownRateText.verticalCenter
+                    Text {
+                      textFormat: Text.PlainText
+                      text: "󰇚"
+                      color: root.netDownColor
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                      textFormat: Text.PlainText
+                      text: strings.t("network.down")
+                      color: root.muted
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
                   }
-                  Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - netDownRateText.implicitWidth); height: 1 }
+                  Item { width: Math.max(0, parent.width - netDownLblRow.implicitWidth - netDownRateText.implicitWidth); height: 1 }
                   Text {
                     id: netDownRateText
                     textFormat: Text.PlainText
@@ -1829,15 +2292,28 @@ Panel {
 
                 Row {
                   width: parent.width
-                  Text {
-                    textFormat: Text.PlainText
-                    text: "↑ " + strings.t("network.up")
-                    color: root.muted
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
-                    anchors.baseline: netUpRateText.baseline
+                  Row {
+                    id: netUpLblRow
+                    spacing: Style.space(4)
+                    anchors.verticalCenter: netUpRateText.verticalCenter
+                    Text {
+                      textFormat: Text.PlainText
+                      text: "󰕒"
+                      color: root.netUpColor
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                      textFormat: Text.PlainText
+                      text: strings.t("network.up")
+                      color: root.muted
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
                   }
-                  Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - netUpRateText.implicitWidth); height: 1 }
+                  Item { width: Math.max(0, parent.width - netUpLblRow.implicitWidth - netUpRateText.implicitWidth); height: 1 }
                   Text {
                     id: netUpRateText
                     textFormat: Text.PlainText
@@ -1875,44 +2351,52 @@ Panel {
 
               Item {
                 width: parent.width
-                implicitHeight: Math.max(processesHeader.implicitHeight, toggleRow.implicitHeight)
+                implicitHeight: Math.max(processesHeader.implicitHeight, sortBadge.implicitHeight)
 
                 CardHeader {
                   id: processesHeader
-                  width: parent.width - toggleRow.implicitWidth - Style.space(8)
+                  width: parent.width - sortBadge.implicitWidth - Style.space(8)
                   icon: ""
                   title: strings.t("section.processes")
                   anchors.left: parent.left
                   anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Row {
-                  id: toggleRow
-                  spacing: Style.space(12)
+                Rectangle {
+                  id: sortBadge
                   anchors.right: parent.right
                   anchors.verticalCenter: parent.verticalCenter
+                  implicitWidth: sortBadgeRow.implicitWidth + Style.space(12)
+                  implicitHeight: sortBadgeRow.implicitHeight + Style.space(5)
+                  radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+                  color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
+                  border.width: 1
+                  border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45)
 
                   Row {
+                    id: sortBadgeRow
+                    anchors.centerIn: parent
                     spacing: Style.space(4)
-                    anchors.verticalCenter: parent.verticalCenter
 
-                    ModePill {
-                      label: strings.t("processes.cpu")
-                      active: root.processSort === "cpu"
-                      onClicked: root.updateSetting("processSort", "cpu")
+                    Text {
+                      textFormat: Text.PlainText
+                      text: root.processSort === "gpu" ? "󰢮" : (root.processSort === "ram" ? "" : "󰻠")
+                      color: root.accent
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      anchors.verticalCenter: parent.verticalCenter
                     }
-                    ModePill {
-                      label: strings.t("processes.ram")
-                      active: root.processSort === "ram"
-                      onClicked: root.updateSetting("processSort", "ram")
+                    Text {
+                      textFormat: Text.PlainText
+                      text: root.processSort === "gpu"
+                        ? strings.t("processes.gpu")
+                        : (root.processSort === "ram" ? strings.t("processes.ram") : strings.t("processes.cpu"))
+                      color: root.accent
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      font.bold: true
+                      anchors.verticalCenter: parent.verticalCenter
                     }
-                  }
-
-                  ModePill {
-                    label: strings.t("processes.group")
-                    active: root.groupProcesses
-                    onClicked: root.updateSetting("groupProcesses", !root.groupProcesses)
-                    anchors.verticalCenter: parent.verticalCenter
                   }
                 }
               }
@@ -1924,63 +2408,241 @@ Panel {
                 Repeater {
                   model: root.displayedProcesses
                   Column {
+                    id: procGroupWrap
                     required property var modelData
                     required property int index
                     width: parent.width
-                    spacing: Style.space(3)
+                    spacing: Style.space(4)
 
-                    readonly property real itemMetric: root.processSort === "cpu"
-                      ? (Number(modelData.cpu) || 0)
-                      : (Number(modelData.rssBytes) || 0)
-                    readonly property real itemFraction: Math.max(0.02, Math.min(1, itemMetric / root.topProcessMaxMetric))
+                    readonly property string procName: String(modelData.name || "process")
+                    readonly property var childList: (modelData && modelData.items) ? modelData.items : []
+                    readonly property bool hasChildren: childList.length > 1
+                    readonly property bool expanded: hasChildren && root.isGroupExpanded(procName)
+                    readonly property string iconUrl: root.resolveTaskIcon(procName)
+                    readonly property string fallbackGlyph: root.processFallbackGlyph(procName)
+                    readonly property real itemFraction: root.processFraction(modelData)
 
-                    Row {
+                    Rectangle {
                       width: parent.width
-                      spacing: Style.space(6)
+                      implicitHeight: procRowCol.implicitHeight + Style.space(6)
+                      radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+                      color: procGroupWrap.expanded
+                        ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.08)
+                        : (procRowMouse.containsMouse && procGroupWrap.hasChildren
+                          ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.05)
+                          : "transparent")
+                      Behavior on color { ColorAnimation { duration: Style.duration(140) } }
 
-                      Row {
-                        id: procLeft
-                        width: Math.max(Style.space(80), parent.width - procRight.implicitWidth - parent.spacing)
-                        spacing: 0
-                        clip: true
+                      Column {
+                        id: procRowCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Style.space(3)
+                        anchors.rightMargin: Style.space(3)
+                        spacing: Style.space(3)
 
-                        Text {
-                          id: procNameText
-                          textFormat: Text.PlainText
-                          text: (index + 1) + ". " + String(modelData.name || "")
-                          color: root.foreground
-                          font.family: root.fontFamily
-                          font.pixelSize: Style.font.caption
-                          elide: Text.ElideRight
-                          width: Math.min(implicitWidth, parent.width - procMetaText.implicitWidth)
+                        Row {
+                          width: parent.width
+                          spacing: Style.space(6)
+
+                          Row {
+                            id: procLeft
+                            width: Math.max(Style.space(80), parent.width - procRight.implicitWidth - parent.spacing)
+                            spacing: Style.space(5)
+                            clip: true
+
+                            Text {
+                              id: procChevron
+                              textFormat: Text.PlainText
+                              text: procGroupWrap.hasChildren
+                                ? (procGroupWrap.expanded ? "󰅀" : "󰅂")
+                                : " "
+                              width: Style.space(10)
+                              horizontalAlignment: Text.AlignHCenter
+                              color: procGroupWrap.expanded ? root.accent : root.muted
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.caption
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Item {
+                              id: procIconBox
+                              width: Style.space(16)
+                              height: Style.space(16)
+                              anchors.verticalCenter: parent.verticalCenter
+
+                              Image {
+                                anchors.fill: parent
+                                visible: procGroupWrap.iconUrl !== "" && status === Image.Ready
+                                source: procGroupWrap.iconUrl
+                                sourceSize.width: 32
+                                sourceSize.height: 32
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                asynchronous: true
+                              }
+
+                              Text {
+                                visible: procGroupWrap.iconUrl === ""
+                                anchors.centerIn: parent
+                                textFormat: Text.PlainText
+                                text: procGroupWrap.fallbackGlyph
+                                color: procGroupWrap.expanded ? root.accent : root.muted
+                                font.family: root.fontFamily
+                                font.pixelSize: Style.font.bodySmall
+                              }
+                            }
+
+                            Text {
+                              id: procNameText
+                              textFormat: Text.PlainText
+                              text: (index + 1) + ". " + procGroupWrap.procName
+                              color: root.foreground
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.caption
+                              font.bold: procGroupWrap.expanded
+                              elide: Text.ElideRight
+                              width: Math.min(implicitWidth, Math.max(20, parent.width - procChevron.width - procIconBox.width - procMetaText.implicitWidth - parent.spacing * 3))
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                              id: procMetaText
+                              textFormat: Text.PlainText
+                              text: procGroupWrap.hasChildren
+                                ? " · " + strings.tn("processes.count", procGroupWrap.childList.length).arg(procGroupWrap.childList.length)
+                                : " (" + Number(modelData.pid) + ")"
+                              color: root.muted
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.caption
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+                          }
+
+                          Text {
+                            id: procRight
+                            textFormat: Text.PlainText
+                            text: root.formatProcessRight(modelData)
+                            color: root.accent
+                            font.family: root.fontFamily
+                            font.pixelSize: Style.font.caption
+                            anchors.verticalCenter: parent.verticalCenter
+                          }
                         }
-                        Text {
-                          id: procMetaText
-                          textFormat: Text.PlainText
-                          text: root.groupProcesses && Number(modelData.count) > 1
-                            ? " • " + strings.tn("processes.count", Number(modelData.count)).arg(Number(modelData.count))
-                            : " (" + Number(modelData.pid) + ")"
-                          color: root.muted
-                          font.family: root.fontFamily
-                          font.pixelSize: Style.font.caption
+
+                        ProgressBarTrack {
+                          width: parent.width
+                          barHeight: Style.space(3)
+                          fraction: procGroupWrap.itemFraction
+                          fillColor: root.accent
                         }
                       }
 
-                      Text {
-                        id: procRight
-                        textFormat: Text.PlainText
-                        text: root.formatSize(modelData.rssBytes, true) + " • CPU " + Math.round(Number(modelData.cpu) || 0) + "%"
-                        color: root.accent
-                        font.family: root.fontFamily
-                        font.pixelSize: Style.font.caption
+                      MouseArea {
+                        id: procRowMouse
+                        anchors.fill: parent
+                        enabled: procGroupWrap.hasChildren
+                        hoverEnabled: true
+                        cursorShape: procGroupWrap.hasChildren ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root.toggleGroupExpanded(procGroupWrap.procName)
                       }
                     }
 
-                    ProgressBarTrack {
+                    // Expanded child processes under this group
+                    Column {
+                      visible: procGroupWrap.expanded
                       width: parent.width
-                      barHeight: Style.space(3)
-                      fraction: itemFraction
-                      fillColor: root.accent
+                      spacing: Style.space(3)
+                      leftPadding: Style.space(14)
+                      rightPadding: Style.space(3)
+                      bottomPadding: Style.space(2)
+                      opacity: procGroupWrap.expanded ? 1.0 : 0.0
+                      Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+
+                      Repeater {
+                        model: procGroupWrap.expanded ? procGroupWrap.childList : []
+                        Column {
+                          required property var modelData
+                          width: parent.width - Style.space(17)
+                          spacing: Style.space(2)
+
+                          Row {
+                            width: parent.width
+                            spacing: Style.space(5)
+
+                            Row {
+                              width: Math.max(Style.space(60), parent.width - childRight.implicitWidth - parent.spacing)
+                              spacing: Style.space(4)
+                              clip: true
+
+                              Text {
+                                textFormat: Text.PlainText
+                                text: "󰘍"
+                                color: root.dim
+                                font.family: root.fontFamily
+                                font.pixelSize: Math.max(9, Style.font.caption - 1)
+                                anchors.verticalCenter: parent.verticalCenter
+                              }
+
+                              Item {
+                                width: Style.space(13)
+                                height: Style.space(13)
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Image {
+                                  anchors.fill: parent
+                                  visible: procGroupWrap.iconUrl !== "" && status === Image.Ready
+                                  source: procGroupWrap.iconUrl
+                                  sourceSize.width: 26
+                                  sourceSize.height: 26
+                                  fillMode: Image.PreserveAspectFit
+                                  smooth: true
+                                  asynchronous: true
+                                }
+
+                                Text {
+                                  visible: procGroupWrap.iconUrl === ""
+                                  anchors.centerIn: parent
+                                  textFormat: Text.PlainText
+                                  text: procGroupWrap.fallbackGlyph
+                                  color: root.dim
+                                  font.family: root.fontFamily
+                                  font.pixelSize: Math.max(9, Style.font.caption - 1)
+                                }
+                              }
+
+                              Text {
+                                textFormat: Text.PlainText
+                                text: procGroupWrap.procName + " (" + Number(modelData.pid) + ")"
+                                color: root.muted
+                                font.family: root.fontFamily
+                                font.pixelSize: Math.max(9, Style.font.caption - 1)
+                                elide: Text.ElideRight
+                                width: Math.max(20, parent.width - Style.space(34))
+                                anchors.verticalCenter: parent.verticalCenter
+                              }
+                            }
+
+                            Text {
+                              id: childRight
+                              textFormat: Text.PlainText
+                              text: root.formatProcessRight(modelData)
+                              color: root.muted
+                              font.family: root.fontFamily
+                              font.pixelSize: Math.max(9, Style.font.caption - 1)
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+                          }
+
+                          ProgressBarTrack {
+                            width: parent.width
+                            barHeight: Style.space(2)
+                            fraction: root.processFraction(modelData)
+                            fillColor: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.55)
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -2038,110 +2700,148 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
 
             ModePill {
+              icon: "󰀻"
               label: strings.t("tasks.tabApps")
               active: root.taskTab === "apps"
               onClicked: {
                 root.taskTab = "apps"
                 root.selectedTaskKey = ""
                 root.confirmCriticalKey = ""
+                root.taskStatusMsg = ""
+                root.startupStatusMsg = ""
+                if (root.opened) root.pollNow()
               }
             }
             ModePill {
+              icon: "󰢻"
               label: strings.t("tasks.tabProcesses")
               active: root.taskTab === "processes"
               onClicked: {
                 root.taskTab = "processes"
                 root.selectedTaskKey = ""
                 root.confirmCriticalKey = ""
+                root.taskStatusMsg = ""
+                root.startupStatusMsg = ""
+                if (root.opened) root.pollNow()
               }
             }
             ModePill {
-              visible: root.taskTab === "processes"
-              label: strings.t("processes.group")
-              active: root.taskGroupProcesses
+              icon: "󱓞"
+              label: strings.t("tasks.tabStartup")
+              active: root.taskTab === "startup"
               onClicked: {
-                root.taskGroupProcesses = !root.taskGroupProcesses
+                root.taskTab = "startup"
                 root.selectedTaskKey = ""
-              }
-            }
-            ModePill {
-              visible: root.taskTab === "processes"
-              label: strings.t("tasks.userOnly")
-              active: root.taskUserOnly
-              onClicked: {
-                root.taskUserOnly = !root.taskUserOnly
-                root.selectedTaskKey = ""
+                root.confirmCriticalKey = ""
+                root.taskStatusMsg = ""
+                root.startupStatusMsg = ""
+                if (root.opened) root.pollNow()
               }
             }
           }
         }
 
-        // Search input
-        Rectangle {
+        // Search input (+ User toggle right beside searchbar in Processes tab)
+        Row {
           width: parent.width
-          height: Style.space(30)
-          radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(5)
-          color: root.cardBg
-          border.width: 1
-          border.color: taskSearchInput.activeFocus ? root.accent : root.cardBorder
+          spacing: Style.space(6)
 
-          TextInput {
-            id: taskSearchInput
-            anchors.fill: parent
-            anchors.leftMargin: Style.space(10)
-            anchors.rightMargin: Style.space(26)
-            verticalAlignment: TextInput.AlignVCenter
-            color: root.foreground
-            selectionColor: Style.selectionFill
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-            clip: true
-            onTextChanged: root.taskSearch = text
-            Keys.onEscapePressed: {
-              if (text !== "") {
-                text = ""
-                root.taskSearch = ""
-              } else {
-                keyCatcher.forceActiveFocus()
+          Rectangle {
+            width: userFilterPill.visible
+              ? (parent.width - userFilterPill.implicitWidth - parent.spacing)
+              : parent.width
+            height: Style.space(30)
+            radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(5)
+            color: root.cardBg
+            border.width: 1
+            border.color: taskSearchInput.activeFocus ? root.accent : root.cardBorder
+
+            Text {
+              id: searchGlyph
+              textFormat: Text.PlainText
+              text: "󰍉"
+              color: taskSearchInput.activeFocus ? root.accent : root.muted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(9)
+              anchors.verticalCenter: parent.verticalCenter
+            }
+
+            TextInput {
+              id: taskSearchInput
+              anchors.fill: parent
+              anchors.leftMargin: Style.space(28)
+              anchors.rightMargin: Style.space(26)
+              verticalAlignment: TextInput.AlignVCenter
+              color: root.foreground
+              selectionColor: Style.selectionFill
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              clip: true
+              onTextChanged: root.taskSearch = text
+              Keys.onEscapePressed: {
+                if (text !== "") {
+                  text = ""
+                  root.taskSearch = ""
+                } else {
+                  keyCatcher.forceActiveFocus()
+                }
+              }
+
+              Text {
+                anchors.fill: parent
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                text: root.taskTab === "startup"
+                  ? strings.t("tasks.startupSearchPlaceholder")
+                  : strings.t("tasks.searchPlaceholder")
+                color: root.muted
+                font: taskSearchInput.font
+                visible: taskSearchInput.text === ""
               }
             }
 
             Text {
-              anchors.fill: parent
-              verticalAlignment: Text.AlignVCenter
+              visible: taskSearchInput.text !== ""
               textFormat: Text.PlainText
-              text: strings.t("tasks.searchPlaceholder")
+              text: "×"
               color: root.muted
-              font: taskSearchInput.font
-              visible: taskSearchInput.text === ""
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+
+              MouseArea {
+                anchors.fill: parent
+                anchors.margins: -Style.space(4)
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  taskSearchInput.text = ""
+                  root.taskSearch = ""
+                }
+              }
             }
           }
 
-          Text {
-            visible: taskSearchInput.text !== ""
-            textFormat: Text.PlainText
-            text: "×"
-            color: root.muted
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            anchors.right: parent.right
-            anchors.rightMargin: Style.space(8)
-            anchors.verticalCenter: parent.verticalCenter
-
-            MouseArea {
-              anchors.fill: parent
-              anchors.margins: -Style.space(4)
-              cursorShape: Qt.PointingHandCursor
-              onClicked: {
-                taskSearchInput.text = ""
-                root.taskSearch = ""
-              }
+          ModePill {
+            id: userFilterPill
+            visible: root.taskTab === "processes"
+            icon: "󰀄"
+            label: strings.t("tasks.userOnly")
+            active: root.taskUserOnly
+            implicitHeight: Style.space(30)
+            onClicked: {
+              root.taskUserOnly = !root.taskUserOnly
+              root.selectedTaskKey = ""
             }
           }
         }
 
-        // Table container
+        // Apps & Processes table container
         Rectangle {
+          visible: root.taskTab !== "startup"
           width: parent.width
           readonly property real maxTableH: Math.max(Style.space(220), panel.availableCardHeight - panel.verticalContentInset - Style.space(170))
           height: Math.min(maxTableH, Style.space(380))
@@ -2267,12 +2967,15 @@ Panel {
                   kind: String(r.kind || "proc"),
                   name: String(r.name || ""),
                   appClass: String(r.appClass || ""),
+                  groupName: String(r.groupName || r.name || ""),
                   risk: String(r.risk || "user"),
                   owned: r.owned !== false,
                   subtitle: String(r.subtitle || ""),
                   address: String(r.address || ""),
                   cpu: Number(r.cpu) || 0,
-                  rssBytes: Number(r.rssBytes) || 0
+                  rssBytes: Number(r.rssBytes) || 0,
+                  hasChildren: r.hasChildren === true,
+                  isExpanded: r.isExpanded === true
                 }
                 if (i < existingCount) {
                   taskModel.set(i, entry)
@@ -2307,12 +3010,15 @@ Panel {
                   kind: String(r.kind || "proc"),
                   name: String(r.name || ""),
                   appClass: String(r.appClass || ""),
+                  groupName: String(r.groupName || r.name || ""),
                   risk: String(r.risk || "user"),
                   owned: r.owned !== false,
                   subtitle: String(r.subtitle || ""),
                   address: String(r.address || ""),
                   cpu: Number(r.cpu) || 0,
-                  rssBytes: Number(r.rssBytes) || 0
+                  rssBytes: Number(r.rssBytes) || 0,
+                  hasChildren: r.hasChildren === true,
+                  isExpanded: r.isExpanded === true
                 })
               }
             }
@@ -2327,22 +3033,29 @@ Panel {
               required property string kind
               required property string name
               required property string appClass
+              required property string groupName
               required property string risk
               required property bool owned
               required property string subtitle
               required property string address
               required property real cpu
               required property real rssBytes
+              required property bool hasChildren
+              required property bool isExpanded
               required property int index
 
               readonly property bool selected: root.selectedTaskKey === rowKey
-              readonly property string iconUrl: kind === "app" ? root.resolveTaskIcon(appClass) : ""
+              readonly property bool isChild: kind === "child"
+              readonly property string iconUrl: root.resolveTaskIcon(appClass || name)
+              readonly property string fallbackGlyph: root.processFallbackGlyph(appClass || name)
 
               width: taskList.width
-              height: Style.space(42)
+              height: isChild ? Style.space(34) : Style.space(42)
               color: selected
                 ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
-                : (rowMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.05) : "transparent")
+                : (isChild
+                  ? (rowMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06) : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.025))
+                  : (rowMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.05) : "transparent"))
 
               Rectangle {
                 visible: taskDelegate.selected
@@ -2354,17 +3067,38 @@ Panel {
               }
 
               Row {
+                id: delegateRow
                 anchors.fill: parent
-                anchors.leftMargin: Style.space(10)
+                anchors.leftMargin: taskDelegate.isChild ? Style.space(22) : Style.space(8)
                 anchors.rightMargin: Style.space(10)
-                spacing: Style.space(8)
+                spacing: Style.space(6)
 
-                // App icon / process initial
+                // Expand chevron (processes tab groups) or child branch icon
+                Item {
+                  id: leadSlot
+                  visible: root.taskTab === "processes"
+                  width: Style.space(12)
+                  height: parent.height
+
+                  Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: taskDelegate.isChild
+                      ? "󰘍"
+                      : (taskDelegate.hasChildren ? (taskDelegate.isExpanded ? "󰅀" : "󰅂") : "")
+                    color: taskDelegate.isExpanded ? root.accent : (taskDelegate.isChild ? root.dim : root.muted)
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                  }
+                }
+
+                // App / process icon with Nerd Font fallback
                 Rectangle {
-                  width: Style.space(24)
-                  height: Style.space(24)
+                  id: taskIconFrame
+                  width: taskDelegate.isChild ? Style.space(18) : Style.space(22)
+                  height: taskDelegate.isChild ? Style.space(18) : Style.space(22)
                   radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
-                  color: taskDelegate.iconUrl !== "" ? "transparent" : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.09)
+                  color: taskDelegate.iconUrl !== "" ? "transparent" : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
                   anchors.verticalCenter: parent.verticalCenter
                   clip: true
 
@@ -2383,17 +3117,17 @@ Panel {
                     visible: taskDelegate.iconUrl === ""
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: String(taskDelegate.name || "?").charAt(0).toUpperCase()
+                    text: taskDelegate.fallbackGlyph
                     color: taskDelegate.selected ? root.accent : root.muted
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
-                    font.bold: true
+                    font.pixelSize: taskDelegate.isChild ? Style.font.caption : Style.font.bodySmall
                   }
                 }
 
                 // Name + flag badge + subtitle
                 Column {
-                  width: Math.max(60, parent.width - Style.space(24) - Style.space(64) - Style.space(76) - parent.spacing * 3)
+                  readonly property real leadW: leadSlot.visible ? (leadSlot.width + delegateRow.spacing) : 0
+                  width: Math.max(60, delegateRow.width - leadW - taskIconFrame.width - Style.space(64) - Style.space(76) - delegateRow.spacing * 2)
                   anchors.verticalCenter: parent.verticalCenter
                   spacing: Style.space(1)
 
@@ -2404,10 +3138,12 @@ Panel {
                     Text {
                       textFormat: Text.PlainText
                       text: String(taskDelegate.name || "")
-                      color: taskDelegate.risk === "critical" ? root.urgent : root.foreground
+                      color: taskDelegate.risk === "critical"
+                        ? root.urgent
+                        : (taskDelegate.isChild ? root.muted : root.foreground)
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
-                      font.bold: taskDelegate.selected
+                      font.pixelSize: taskDelegate.isChild ? Style.font.caption : Style.font.bodySmall
+                      font.bold: taskDelegate.selected || (taskDelegate.isExpanded && !taskDelegate.isChild)
                       elide: Text.ElideRight
                       width: Math.min(implicitWidth, parent.width - (riskBadge.visible ? riskBadge.implicitWidth + parent.spacing : 0))
                       anchors.verticalCenter: parent.verticalCenter
@@ -2447,33 +3183,33 @@ Panel {
                     width: parent.width
                     textFormat: Text.PlainText
                     text: String(taskDelegate.subtitle || "")
-                    color: root.muted
+                    color: taskDelegate.isChild ? root.dim : root.muted
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: taskDelegate.isChild ? Math.max(9, Style.font.caption - 1) : Style.font.caption
                     elide: Text.ElideRight
                   }
                 }
 
                 // CPU %
                 Text {
-                  width: Style.space(64) - parent.spacing
+                  width: Style.space(64) - delegateRow.spacing
                   textFormat: Text.PlainText
                   text: (Number(taskDelegate.cpu) || 0).toFixed(1) + "%"
-                  color: (Number(taskDelegate.cpu) || 0) >= 10 ? root.accent : root.foreground
+                  color: (Number(taskDelegate.cpu) || 0) >= 10 ? root.accent : (taskDelegate.isChild ? root.muted : root.foreground)
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: taskDelegate.isChild ? Math.max(9, Style.font.caption - 1) : Style.font.caption
                   horizontalAlignment: Text.AlignRight
                   anchors.verticalCenter: parent.verticalCenter
                 }
 
                 // Memory
                 Text {
-                  width: Style.space(76) - parent.spacing
+                  width: Style.space(76) - delegateRow.spacing
                   textFormat: Text.PlainText
                   text: root.formatSize(taskDelegate.rssBytes, true)
-                  color: root.foreground
+                  color: taskDelegate.isChild ? root.muted : root.foreground
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: taskDelegate.isChild ? Math.max(9, Style.font.caption - 1) : Style.font.caption
                   horizontalAlignment: Text.AlignRight
                   anchors.verticalCenter: parent.verticalCenter
                 }
@@ -2488,6 +3224,9 @@ Panel {
                   root.selectedTaskKey = taskDelegate.rowKey
                   root.confirmCriticalKey = ""
                   root.taskStatusMsg = ""
+                  if (root.taskTab === "processes" && taskDelegate.kind === "group" && taskDelegate.hasChildren) {
+                    root.toggleTaskGroupExpanded(taskDelegate.groupName)
+                  }
                 }
                 onDoubleClicked: {
                   if (taskDelegate.address) root.focusSelectedTask()
@@ -2497,12 +3236,258 @@ Panel {
           }
         }
 
-        // Bottom summary + End task / Force kill actions
+        // Startup apps table container
+        Rectangle {
+          visible: root.taskTab === "startup"
+          width: parent.width
+          readonly property real maxTableH: Math.max(Style.space(260), panel.availableCardHeight - panel.verticalContentInset - Style.space(132))
+          height: Math.min(maxTableH, Style.space(420))
+          radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(6)
+          color: root.cardBg
+          border.width: 1
+          border.color: root.cardBorder
+          clip: true
+
+          Rectangle {
+            id: startupHeader
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Style.space(26)
+            color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.04)
+
+            Row {
+              anchors.fill: parent
+              anchors.leftMargin: Style.space(10)
+              anchors.rightMargin: Style.space(10)
+
+              Text {
+                width: parent.width - Style.space(76)
+                textFormat: Text.PlainText
+                text: strings.t("tasks.colName")
+                color: root.muted
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+                font.bold: true
+                anchors.verticalCenter: parent.verticalCenter
+              }
+
+              Text {
+                width: Style.space(76)
+                textFormat: Text.PlainText
+                text: strings.t("tasks.colStatus")
+                color: root.muted
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+                font.bold: true
+                horizontalAlignment: Text.AlignRight
+                anchors.verticalCenter: parent.verticalCenter
+              }
+            }
+
+            Rectangle {
+              anchors.bottom: parent.bottom
+              anchors.left: parent.left
+              anchors.right: parent.right
+              height: 1
+              color: root.cardBorder
+            }
+          }
+
+          Text {
+            visible: startupList.count === 0
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: strings.t("tasks.startupEmpty")
+            color: root.muted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          ListView {
+            id: startupList
+            anchors.top: startupHeader.bottom
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.filteredStartupItems
+
+            ScrollBar.vertical: ScrollBar {
+              policy: startupList.contentHeight > startupList.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+            }
+
+            delegate: Rectangle {
+              id: startupDelegate
+              required property var modelData
+              readonly property string entryId: String(modelData.id || "")
+              readonly property string entryName: String(modelData.name || entryId)
+              readonly property string entryExec: String(modelData.exec || "")
+              readonly property string entryDesc: String(modelData.description || "")
+              readonly property string entryIcon: String(modelData.icon || entryName)
+              readonly property string entryScope: String(modelData.scope || "user")
+              readonly property bool entryEnabled: modelData.enabled === true
+              readonly property bool selected: root.selectedStartupId === entryId
+              readonly property string iconUrl: root.resolveTaskIcon(entryIcon) || root.resolveTaskIcon(entryName)
+              readonly property string fallbackGlyph: root.processFallbackGlyph(entryIcon || entryName)
+
+              width: startupList.width
+              height: Style.space(46)
+              color: startupRowMouse.containsMouse
+                ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.045)
+                : "transparent"
+
+              MouseArea {
+                id: startupRowMouse
+                anchors.fill: parent
+                hoverEnabled: true
+              }
+
+              Row {
+                anchors.fill: parent
+                anchors.leftMargin: Style.space(10)
+                anchors.rightMargin: Style.space(10)
+                spacing: Style.space(8)
+
+                // Startup app icon
+                Rectangle {
+                  width: Style.space(24)
+                  height: Style.space(24)
+                  radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+                  color: startupDelegate.iconUrl !== "" ? "transparent" : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
+                  opacity: startupDelegate.entryEnabled ? 1.0 : 0.78
+                  anchors.verticalCenter: parent.verticalCenter
+                  clip: true
+
+                  Image {
+                    anchors.fill: parent
+                    visible: startupDelegate.iconUrl !== "" && status === Image.Ready
+                    source: startupDelegate.iconUrl
+                    sourceSize.width: 48
+                    sourceSize.height: 48
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    asynchronous: true
+                  }
+
+                  Text {
+                    visible: startupDelegate.iconUrl === ""
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: startupDelegate.fallbackGlyph
+                    color: startupDelegate.entryEnabled ? root.accent : root.muted
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall
+                  }
+                }
+
+                // Name + subtitle (no USER tag needed since only user startup apps are shown)
+                Column {
+                  width: Math.max(60, parent.width - Style.space(24) - startupToggleWrap.width - parent.spacing * 2)
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(1)
+
+                  Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: startupDelegate.entryName
+                    color: startupDelegate.entryEnabled ? root.foreground : root.muted
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall
+                    font.bold: startupDelegate.entryEnabled
+                    elide: Text.ElideRight
+                  }
+
+                  Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: startupDelegate.entryDesc || startupDelegate.entryExec || startupDelegate.entryId
+                    color: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                }
+
+                // Status text + modern sliding toggle switch
+                Row {
+                  id: startupToggleWrap
+                  spacing: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+
+                  Text {
+                    textFormat: Text.PlainText
+                    text: startupDelegate.entryEnabled
+                      ? strings.t("tasks.startupEnabled")
+                      : strings.t("tasks.startupDisabled")
+                    color: startupDelegate.entryEnabled ? root.accent : root.muted
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    font.bold: startupDelegate.entryEnabled
+                    anchors.verticalCenter: parent.verticalCenter
+                  }
+
+                  Rectangle {
+                    id: switchTrack
+                    width: Style.space(34)
+                    height: Style.space(18)
+                    radius: height / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: startupDelegate.entryEnabled
+                      ? root.accent
+                      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, toggleMouse.containsMouse ? 0.20 : 0.12)
+                    border.width: 1
+                    border.color: startupDelegate.entryEnabled
+                      ? root.accent
+                      : (toggleMouse.containsMouse
+                        ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.45)
+                        : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.24))
+                    Behavior on color { ColorAnimation { duration: Style.duration(150) } }
+                    Behavior on border.color { ColorAnimation { duration: Style.duration(150) } }
+
+                    Rectangle {
+                      width: Style.space(12)
+                      height: Style.space(12)
+                      radius: width / 2
+                      anchors.verticalCenter: parent.verticalCenter
+                      x: startupDelegate.entryEnabled ? (parent.width - width - Style.space(3)) : Style.space(3)
+                      color: startupDelegate.entryEnabled
+                        ? root.surface
+                        : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, toggleMouse.containsMouse ? 0.92 : 0.72)
+                      Behavior on x {
+                        NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic }
+                      }
+                    }
+
+                    MouseArea {
+                      id: toggleMouse
+                      anchors.fill: parent
+                      anchors.leftMargin: -Style.space(52)
+                      anchors.rightMargin: -Style.space(6)
+                      anchors.topMargin: -Style.space(8)
+                      anchors.bottomMargin: -Style.space(8)
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      enabled: !startupToggleProc.running
+                      onClicked: {
+                        root.toggleStartupItem(startupDelegate.entryId, !startupDelegate.entryEnabled, startupDelegate.entryName)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Bottom summary + actions
         Column {
           width: parent.width
           spacing: Style.space(6)
 
           Text {
+            visible: root.taskTab !== "startup"
             width: parent.width
             textFormat: Text.PlainText
             readonly property string selectedWarn: {
@@ -2526,7 +3511,21 @@ Panel {
             elide: Text.ElideRight
           }
 
+          Text {
+            visible: root.taskTab === "startup"
+            width: parent.width
+            textFormat: Text.PlainText
+            text: root.startupStatusMsg !== ""
+              ? root.startupStatusMsg
+              : (root.enabledStartupCount + " enabled • " + root.startupItems.length + " startup apps")
+            color: root.startupStatusMsg.indexOf("Error:") === 0 ? root.urgent : root.muted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            elide: Text.ElideRight
+          }
+
           Row {
+            visible: root.taskTab !== "startup"
             width: parent.width
             spacing: Style.space(6)
 
@@ -2707,8 +3706,9 @@ Panel {
             label: strings.t("settings.defaultList")
             Row {
               spacing: 0
-              SegmentButton { label: strings.t("settings.listCpu"); active: root.processSort === "cpu"; onClicked: root.updateSetting("processSort", "cpu") }
-              SegmentButton { label: strings.t("settings.listMemory"); active: root.processSort === "ram"; onClicked: root.updateSetting("processSort", "ram") }
+              SegmentButton { label: strings.t("settings.listCpu"); active: root.processSort === "cpu"; onClicked: root.setDashboardSort("cpu") }
+              SegmentButton { label: strings.t("settings.listMemory"); active: root.processSort === "ram"; onClicked: root.setDashboardSort("ram") }
+              SegmentButton { label: strings.t("settings.listGpu"); active: root.processSort === "gpu"; onClicked: root.setDashboardSort("gpu") }
             }
           }
 
@@ -2873,26 +3873,43 @@ Panel {
   }
 
   component ModePill: Rectangle {
+    property string icon: ""
     property string label: ""
     property bool active: false
     signal clicked()
 
-    implicitWidth: pillText.implicitWidth + Style.space(12)
-    implicitHeight: pillText.implicitHeight + Style.space(6)
+    implicitWidth: pillRow.implicitWidth + Style.space(12)
+    implicitHeight: pillRow.implicitHeight + Style.space(6)
     radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(4)
     color: active ? root.accent : (pillMouse.containsMouse ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.14) : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06))
     border.width: 1
     border.color: active ? root.accent : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.12)
 
-    Text {
-      id: pillText
+    Row {
+      id: pillRow
       anchors.centerIn: parent
-      textFormat: Text.PlainText
-      text: label
-      color: active ? root.surface : root.muted
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.caption
-      font.bold: active
+      spacing: Style.space(4)
+
+      Text {
+        visible: icon !== ""
+        textFormat: Text.PlainText
+        text: icon
+        color: active ? root.surface : root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        anchors.verticalCenter: parent.verticalCenter
+      }
+
+      Text {
+        id: pillText
+        textFormat: Text.PlainText
+        text: label
+        color: active ? root.surface : root.muted
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: active
+        anchors.verticalCenter: parent.verticalCenter
+      }
     }
 
     MouseArea {

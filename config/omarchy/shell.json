@@ -100,34 +100,6 @@
           "id": "superwhisper.panel"
         },
         {
-          "id": "omarchy.weather"
-        },
-        {
-          "cities": [
-            {
-              "name": "Dhaka",
-              "zone": "Asia/Dhaka"
-            },
-            {
-              "name": "Tokyo",
-              "zone": "Asia/Tokyo"
-            },
-            {
-              "name": "Los Angeles",
-              "zone": "America/Los_Angeles"
-            },
-            {
-              "name": "New York",
-              "zone": "America/New_York"
-            },
-            {
-              "name": "London",
-              "zone": "Europe/London"
-            }
-          ],
-          "id": "omarchy.elsewhen"
-        },
-        {
           "id": "io.github.rafi-sama.sleep-doctor"
         },
         {

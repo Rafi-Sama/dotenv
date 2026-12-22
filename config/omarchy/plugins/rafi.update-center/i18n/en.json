@@ -7,7 +7,7 @@
   "header.upToDate": "SYSTEM UP TO DATE",
   "header.checking": "CHECKING FOR UPDATES...",
   "info.lastUpdated": "Last updated",
-  "info.nextReminder": "Next reminder",
+  "info.nextReminder": "Next check",
   "section.pending": "PENDING",
   "source.system": "System",
   "source.aur": "AUR",

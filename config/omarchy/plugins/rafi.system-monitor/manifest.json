@@ -31,7 +31,7 @@
       "refreshIntervalSec": 1,
       "tempUnit": "C",
       "netUnit": "bytes",
-      "processSort": "ram",
+      "processSort": "cpu",
       "groupProcesses": true,
       "processCount": 5,
       "accentPreset": "orange"
@@ -49,7 +49,7 @@
       { "key": "showProcesses", "type": "boolean", "label": "Show top processes in popup", "defaultValue": true },
       { "key": "tempUnit", "type": "enum", "label": "Temperature unit", "options": ["C", "F"], "defaultValue": "C" },
       { "key": "netUnit", "type": "enum", "label": "Network units", "options": ["bytes", "bits"], "defaultValue": "bytes" },
-      { "key": "processSort", "type": "enum", "label": "Default process sort", "options": ["ram", "cpu"], "defaultValue": "ram" },
+      { "key": "processSort", "type": "enum", "label": "Default process sort", "options": ["cpu", "ram", "gpu"], "defaultValue": "cpu" },
       { "key": "groupProcesses", "type": "boolean", "label": "Group processes by application", "defaultValue": true },
       { "key": "processCount", "type": "integer", "label": "Top processes shown", "min": 3, "max": 8, "step": 1, "defaultValue": 5 },
       { "key": "accentPreset", "type": "enum", "label": "Accent color", "options": ["orange", "blue", "green", "purple", "red"], "defaultValue": "orange" }

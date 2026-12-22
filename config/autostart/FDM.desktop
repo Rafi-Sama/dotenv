@@ -1,8 +1,8 @@
 [Desktop Entry]
 Comment=Free Download Manager
 Exec=/opt/freedownloadmanager/fdm --hidden
-Hidden=false
+Hidden=true
 Name=FDM
 NoDisplay=false
 Type=Application
-X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-enabled=false

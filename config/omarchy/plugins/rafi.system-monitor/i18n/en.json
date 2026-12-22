@@ -55,6 +55,7 @@
   "section.processes": "Top processes",
   "processes.cpu": "CPU",
   "processes.ram": "RAM",
+  "processes.gpu": "GPU",
   "processes.group": "Group",
   "processes.count": {
     "one": "%1 process",
@@ -64,10 +65,13 @@
   "header.btop": "Open btop",
   "tasks.tabApps": "Apps",
   "tasks.tabProcesses": "Processes",
+  "tasks.tabStartup": "Startup",
   "tasks.searchPlaceholder": "Filter apps, processes, or PID...",
+  "tasks.startupSearchPlaceholder": "Filter startup apps...",
   "tasks.colName": "Name",
   "tasks.colCpu": "CPU",
   "tasks.colMemory": "Memory",
+  "tasks.colStatus": "Status",
   "tasks.windows": {
     "one": "%1 window",
     "other": "%1 windows"
@@ -76,6 +80,13 @@
   "tasks.forceKill": "Force kill",
   "tasks.confirmEnd": "Confirm end?",
   "tasks.userOnly": "User",
+  "tasks.startupEnable": "Enable",
+  "tasks.startupDisable": "Disable",
+  "tasks.startupEnabled": "Enabled",
+  "tasks.startupDisabled": "Disabled",
+  "tasks.startupEmpty": "No startup apps found",
+  "tasks.startupUser": "USER",
+  "tasks.startupSystem": "SYSTEM",
   "tasks.badgeCritical": "SYSTEM",
   "tasks.badgeService": "SERVICE",
   "tasks.badgeRoot": "ROOT",
@@ -112,6 +123,7 @@
   "settings.defaultList": "Default list",
   "settings.listCpu": "CPU",
   "settings.listMemory": "Memory",
+  "settings.listGpu": "GPU",
   "settings.accent": "Accent",
   "tooltip.summary": "CPU %1% (%2) • RAM %3/%4 • GPU %5%"
 }

@@ -11,3 +11,11 @@ hl.config({
   },
 })
 
+hl.monitor({
+  output = "desc:Micro-Star Int'l Co. Ltd. MP273Q E7 PB4HK26A00527",
+  mode = "2560x1440@75.00",
+  scale = 1,
+  transform = 0,
+  vrr = 0,
+})
+

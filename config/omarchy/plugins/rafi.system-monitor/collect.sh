@@ -118,7 +118,7 @@ if [[ "$MODE" == "--bar" ]]; then
   exit 0
 fi
 
-exec python3 - "$MODE" <<'PYEOF'
+exec python3 - "$@" <<'PYEOF'
 import fcntl
 import glob
 import json
@@ -687,10 +687,13 @@ def get_network_metrics():
     except OSError:
         pass
 
+    is_wireless = os.path.isdir(f"/sys/class/net/{iface}/wireless")
+
     return {
         "present": True,
         "iface": iface,
         "ip": ip_addr,
+        "wireless": is_wireless,
         "rxBytes": rx_bytes,
         "txBytes": tx_bytes,
         "rxBps": rx_bps,
@@ -706,11 +709,11 @@ def normalize_proc_name(pid, comm):
         "RDD Process", "Socket Process", "Utility Process", "chrome_crashpad",
         "electron", "node-MainThread",
     }
-    if len(comm) >= 15 or comm in helper_comms or " " in comm:
+    if len(comm) >= 15 or comm in helper_comms or comm == "exe" or " " in comm:
         try:
             exe = os.readlink(f"/proc/{pid}/exe")
             base = os.path.basename(exe.split(" (deleted)")[0])
-            if base and base not in ("ld-linux-x86-64.so.2", "python3", "python", "node", "bash", "sh"):
+            if base and base not in ("exe", "ld-linux-x86-64.so.2", "python3", "python", "node", "bash", "sh"):
                 name = base
         except OSError:
             pass
@@ -822,21 +825,176 @@ def collect_all_processes(total_jiffies):
     return procs
 
 
+def parse_fdinfo_bytes(val_str, unit_str):
+    try:
+        val = int(val_str)
+    except ValueError:
+        return 0
+    unit = (unit_str or "B").lower()
+    if unit == "kib" or unit == "kb":
+        return val * 1024
+    if unit == "mib" or unit == "mb":
+        return val * 1024 * 1024
+    if unit == "gib" or unit == "gb":
+        return val * 1024 * 1024 * 1024
+    return val
+
+
+def collect_process_gpu():
+    """Return dict[pid_int -> {'gpu': float, 'vramBytes': int, 'gttBytes': int}]."""
+    state_path = f"/tmp/omarchy-sysmon-gpuproc-{UID}.json"
+    now_ns = time.monotonic_ns()
+    prev_ts_ns = 0
+    prev_clients = {}
+    if os.path.exists(state_path):
+        try:
+            with open(state_path, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            prev_ts_ns = int(st.get("tsNs", 0))
+            prev_clients = st.get("clients", {})
+        except Exception:
+            pass
+
+    dt_ns = now_ns - prev_ts_ns if (prev_ts_ns > 0 and now_ns > prev_ts_ns) else 0
+    # Guard against huge stale intervals (e.g. popup reopened after hours)
+    valid_dt = 50_000_000 <= dt_ns <= 60_000_000_000
+
+    curr_clients = {}
+    by_pid = {}
+
+    mem_re = re.compile(r"^drm-memory-(vram|gtt):\s*(\d+)\s*([KMGT]?i?B)?", re.MULTILINE | re.IGNORECASE)
+    eng_re = re.compile(r"^drm-engine-(?:gfx|compute|render|3d|rcs|ccs):\s*(\d+)", re.MULTILINE | re.IGNORECASE)
+    cid_re = re.compile(r"^drm-client-id:\s*(\d+)", re.MULTILINE)
+    pdev_re = re.compile(r"^drm-pdev:\s*(\S+)", re.MULTILINE)
+
+    for entry in os.scandir("/proc"):
+        if not entry.name.isdigit():
+            continue
+        pid_str = entry.name
+        fd_dir = f"/proc/{pid_str}/fd"
+        seen_clients = set()
+        pid_vram = 0
+        pid_gtt = 0
+        pid_delta_ns = 0
+        found_drm = False
+        try:
+            for fd in os.scandir(fd_dir):
+                try:
+                    tgt = os.readlink(fd.path)
+                except OSError:
+                    continue
+                if not tgt.startswith("/dev/dri/"):
+                    continue
+                try:
+                    with open(f"/proc/{pid_str}/fdinfo/{fd.name}", "r", encoding="utf-8", errors="replace") as f:
+                        txt = f.read()
+                except OSError:
+                    continue
+                if "drm-client-id" not in txt and "drm-engine-" not in txt and "drm-memory-" not in txt:
+                    continue
+                cm = cid_re.search(txt)
+                pm = pdev_re.search(txt)
+                ckey = f"{pm.group(1) if pm else ''}:{cm.group(1) if cm else fd.name}"
+                if ckey in seen_clients:
+                    continue
+                seen_clients.add(ckey)
+                found_drm = True
+
+                eng_ns = 0
+                for em in eng_re.finditer(txt):
+                    eng_ns += int(em.group(1))
+                for mm in mem_re.finditer(txt):
+                    kind = mm.group(1).lower()
+                    bval = parse_fdinfo_bytes(mm.group(2), mm.group(3))
+                    if kind == "vram":
+                        pid_vram += bval
+                    elif kind == "gtt":
+                        pid_gtt += bval
+
+                state_key = f"{pid_str}|{ckey}"
+                curr_clients[state_key] = eng_ns
+                if valid_dt and state_key in prev_clients:
+                    d_eng = eng_ns - int(prev_clients[state_key])
+                    if d_eng >= 0:
+                        pid_delta_ns += d_eng
+        except OSError:
+            continue
+
+        if found_drm:
+            gpu_pct = round((pid_delta_ns / dt_ns) * 100.0, 1) if valid_dt else 0.0
+            by_pid[int(pid_str)] = {
+                "gpu": max(0.0, min(100.0, gpu_pct)),
+                "vramBytes": pid_vram,
+                "gttBytes": pid_gtt,
+            }
+
+    # Optional NVIDIA fallback if no DRM fdinfo clients were found
+    if not by_pid and shutil.which("nvidia-smi"):
+        try:
+            out = subprocess.check_output(
+                ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+                text=True, stderr=subprocess.DEVNULL, timeout=1.0
+            ).strip()
+            for line in out.splitlines():
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 2 and parts[0].isdigit():
+                    try:
+                        vram_b = int(float(parts[1]) * 1024 * 1024)
+                    except ValueError:
+                        vram_b = 0
+                    by_pid[int(parts[0])] = {"gpu": 0.0, "vramBytes": vram_b, "gttBytes": 0}
+        except Exception:
+            pass
+
+    try:
+        with open(state_path, "w", encoding="utf-8") as f:
+            json.dump({"tsNs": now_ns, "clients": curr_clients}, f)
+    except OSError:
+        pass
+
+    return by_pid
+
+
 def get_processes(total_jiffies):
     procs = collect_all_processes(total_jiffies)
-    by_ram = sorted(procs, key=lambda p: p["rssBytes"], reverse=True)[:60]
-    by_cpu = sorted(procs, key=lambda p: p["cpu"], reverse=True)[:60]
-    seen = set()
+    gpu_by_pid = collect_process_gpu()
+
+    enriched = []
+    groups = {}
+    for p in procs:
+        ginfo = gpu_by_pid.get(p["pid"])
+        name = normalize_proc_name(str(p["pid"]), p["comm"])
+        item = {
+            "pid": p["pid"],
+            "name": name,
+            "cpu": p["cpu"],
+            "rssBytes": p["rssBytes"],
+            "gpu": ginfo["gpu"] if ginfo else 0.0,
+            "gpuVramBytes": ginfo["vramBytes"] if ginfo else 0,
+            "gpuGttBytes": ginfo["gttBytes"] if ginfo else 0,
+        }
+        enriched.append(item)
+        grp = groups.setdefault(name, {"cpu": 0.0, "rss": 0, "gpu": 0.0, "vram": 0, "gtt": 0, "items": []})
+        grp["cpu"] += item["cpu"]
+        grp["rss"] += item["rssBytes"]
+        grp["gpu"] += item["gpu"]
+        grp["vram"] += item["gpuVramBytes"]
+        grp["gtt"] += item["gpuGttBytes"]
+        grp["items"].append(item)
+
+    # Keep ALL child processes belonging to top groups for CPU, RAM, and GPU
+    # so expanding a group always shows every process under it.
+    top_names = set()
+    for name, _ in sorted(groups.items(), key=lambda kv: (kv[1]["cpu"], kv[1]["rss"]), reverse=True)[:12]:
+        top_names.add(name)
+    for name, _ in sorted(groups.items(), key=lambda kv: (kv[1]["rss"], kv[1]["cpu"]), reverse=True)[:12]:
+        top_names.add(name)
+    for name, _ in sorted(groups.items(), key=lambda kv: (kv[1]["gpu"], kv[1]["vram"], kv[1]["gtt"], kv[1]["rss"]), reverse=True)[:12]:
+        top_names.add(name)
+
     merged = []
-    for p in by_ram + by_cpu:
-        if p["pid"] not in seen:
-            seen.add(p["pid"])
-            merged.append({
-                "pid": p["pid"],
-                "name": normalize_proc_name(str(p["pid"]), p["comm"]),
-                "cpu": p["cpu"],
-                "rssBytes": p["rssBytes"],
-            })
+    for name in top_names:
+        merged.extend(groups[name]["items"])
     return merged
 
 
@@ -849,8 +1007,8 @@ def get_tasks_payload(total_jiffies, mem_info):
         proc_by_pid[p["pid"]] = p
         children_map.setdefault(p["ppid"], []).append(p["pid"])
 
-    # Normalize top processes (skip tiny <256KB zero-CPU noise or keep top 150)
-    procs_sorted = sorted(procs, key=lambda p: (p["rssBytes"], p["cpu"]), reverse=True)[:160]
+    # Normalize top processes (keep full groups up to 220 procs so expanding always shows children)
+    procs_sorted = sorted(procs, key=lambda p: (p["rssBytes"], p["cpu"]), reverse=True)[:220]
     norm_procs = []
     procs_by_name_lower = {}
     for p in procs_sorted:
@@ -955,6 +1113,365 @@ def get_tasks_payload(total_jiffies, mem_info):
         "memUsedBytes": mem_info["usedBytes"],
     }
 
+
+def parse_desktop_entry(path):
+    """Parse key=value pairs from the [Desktop Entry] section only."""
+    data = {}
+    in_section = False
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("[") and line.endswith("]"):
+                    in_section = (line == "[Desktop Entry]")
+                    continue
+                if in_section and "=" in line:
+                    k, v = line.split("=", 1)
+                    data[k.strip()] = v.strip()
+    except OSError:
+        return None
+    return data
+
+
+def _desktop_bool(val, default=False):
+    if val is None or val == "":
+        return default
+    return str(val).strip().lower() in ("true", "1", "yes")
+
+
+def _clean_desktop_exec(cmd):
+    if not cmd:
+        return ""
+    # Strip field codes (%u, %U, %f, %F, etc.)
+    return re.sub(r"\s+%[a-zA-Z]", "", cmd).strip()
+
+
+def _exec_basename(cmd):
+    cleaned = _clean_desktop_exec(cmd)
+    if not cleaned:
+        return ""
+    tok = cleaned.split()[0].strip("\"'")
+    return os.path.basename(tok)
+
+
+def _read_systemd_unit_meta(unit_name):
+    search_dirs = [
+        os.path.expanduser("~/.config/systemd/user"),
+        "/etc/systemd/user",
+        "/usr/lib/systemd/user",
+    ]
+    desc = ""
+    wanted_by = set()
+    exec_start = ""
+    for d in search_dirs:
+        p = os.path.join(d, unit_name)
+        if not os.path.isfile(p):
+            continue
+        try:
+            with open(p, "r", encoding="utf-8", errors="replace") as f:
+                for raw in f:
+                    line = raw.strip()
+                    if not line or line.startswith("#") or line.startswith(";"):
+                        continue
+                    if line.startswith("Description=") and not desc:
+                        desc = line.split("=", 1)[1].strip()
+                    elif line.startswith("ExecStart=") and not exec_start:
+                        exec_start = line.split("=", 1)[1].strip()
+                    elif line.startswith("WantedBy="):
+                        for tok in line.split("=", 1)[1].split():
+                            wanted_by.add(tok.strip())
+            break
+        except OSError:
+            continue
+    return desc, wanted_by, exec_start
+
+
+def _startup_service_icon(unit_name):
+    low = unit_name.lower()
+    if low.startswith("superwhisper"):
+        return "superwhisper"
+    if low.startswith("warp-taskbar"):
+        return "com.cloudflare.WarpTaskbar"
+    if low.startswith("omarchy-fcitx5"):
+        return "org.fcitx.Fcitx5"
+    if low.startswith("voxtype"):
+        return "voxtype"
+    if low.startswith("bt-agent"):
+        return "bluetooth"
+    if low.startswith("pipewire") or low.startswith("wireplumber"):
+        return "pipewire"
+    if low.startswith("omarchy-sleep-lock"):
+        return "omarchy-sleep-lock"
+    if low.startswith("omarchy-crash-watch"):
+        return "omarchy-crash-watch"
+    if low.startswith("omarchy-migrate-notify"):
+        return "omarchy-migrate-notify"
+    if low.startswith("omarchy-clock-resync"):
+        return "omarchy-clock-resync"
+    if low.startswith("omarchy-recover-internal-monitor"):
+        return "omarchy-monitor"
+    if low.startswith("foot-server"):
+        return "foot"
+    if low.startswith("hyprsunset"):
+        return "hyprsunset"
+    if low.startswith("gpu-screen-recorder"):
+        return "gpu-screen-recorder"
+    return os.path.splitext(unit_name)[0]
+
+
+def get_systemd_startup_entries():
+    if not shutil.which("systemctl"):
+        return []
+    login_targets = {"graphical-session.target", "graphical-session-pre.target", "default.target"}
+    # Keep track of enabled symlinks inside user wants dirs too
+    user_wants = set()
+    user_sd_dir = os.path.expanduser("~/.config/systemd/user")
+    for t in ("graphical-session.target.wants", "graphical-session-pre.target.wants", "default.target.wants", "timers.target.wants"):
+        td = os.path.join(user_sd_dir, t)
+        if os.path.isdir(td):
+            try:
+                for fn in os.listdir(td):
+                    user_wants.add(fn)
+            except OSError:
+                pass
+
+    try:
+        out = subprocess.check_output(
+            ["systemctl", "--user", "list-unit-files", "--type=service,timer", "--no-legend", "--no-pager"],
+            text=True, stderr=subprocess.DEVNULL, timeout=1.5
+        )
+    except Exception:
+        return []
+
+    app_prefixes = ("superwhisper", "warp-taskbar", "voxtype", "hyprsunset", "gpu-screen-recorder", "foot-server", "mpris-proxy", "fumon")
+    core_skip = {"dbus-broker.service", "systemd-tmpfiles-setup.service", "systemd-tmpfiles-clean.timer", "xdg-desktop-portal-rewrite-launchers.service"}
+
+    items = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        unit, state = parts[0], parts[1]
+        if "@" in unit or unit in core_skip:
+            continue
+        if not re.match(r"^[A-Za-z0-9._-]+\.(service|timer)$", unit):
+            continue
+        if state not in ("enabled", "disabled"):
+            continue
+        desc, wanted_by, exec_start = _read_systemd_unit_meta(unit)
+        is_enabled = (state == "enabled") or (unit in user_wants)
+        is_app = any(unit.lower().startswith(p) for p in app_prefixes)
+        if not is_enabled and not (wanted_by & login_targets) and not is_app:
+            continue
+        # Nice display name
+        base = re.sub(r"\.(service|timer)$", "", unit)
+        if base == "warp-taskbar":
+            display_name = "Cloudflare WARP"
+        elif base == "superwhisper":
+            display_name = "Superwhisper"
+        elif base == "omarchy-fcitx5":
+            display_name = "Fcitx 5 (service)"
+        else:
+            display_name = base
+        scope = "user" if is_app else "service"
+        if scope != "user":
+            continue
+        items.append({
+            "id": unit,
+            "source": "systemd",
+            "name": display_name,
+            "exec": exec_start or unit,
+            "icon": _startup_service_icon(unit),
+            "enabled": is_enabled,
+            "scope": scope,
+            "hasUserOverride": is_enabled,
+            "description": desc or unit,
+        })
+    return items
+
+
+def get_startup_entries():
+    user_dir = os.path.expanduser("~/.config/autostart")
+    sys_dir = "/etc/xdg/autostart"
+    names = set()
+    if os.path.isdir(sys_dir):
+        for fn in os.listdir(sys_dir):
+            if fn.endswith(".desktop"):
+                names.add(fn)
+    if os.path.isdir(user_dir):
+        for fn in os.listdir(user_dir):
+            if fn.endswith(".desktop"):
+                names.add(fn)
+
+    items = []
+    for fn in sorted(names):
+        if not re.match(r"^[A-Za-z0-9._-]+\.desktop$", fn):
+            continue
+        sys_path = os.path.join(sys_dir, fn)
+        user_path = os.path.join(user_dir, fn)
+        has_sys = os.path.isfile(sys_path)
+        has_user = os.path.isfile(user_path) or os.path.islink(user_path)
+
+        base = parse_desktop_entry(sys_path) if has_sys else {}
+        if base is None:
+            base = {}
+        over = parse_desktop_entry(user_path) if has_user else {}
+        if over is None:
+            over = {}
+
+        merged = dict(base)
+        merged.update(over)
+
+        hidden = _desktop_bool(merged.get("Hidden"), False)
+        gnome_enabled = _desktop_bool(merged.get("X-GNOME-Autostart-enabled"), True)
+        enabled = (not hidden) and gnome_enabled
+
+        display_name = merged.get("Name") or os.path.splitext(fn)[0]
+        exec_cmd = _clean_desktop_exec(merged.get("Exec", ""))
+        icon = merged.get("Icon", "") or _exec_basename(exec_cmd) or os.path.splitext(fn)[0]
+        scope = "user" if (has_user and not has_sys) else "system"
+        if scope != "user":
+            continue
+        desc = merged.get("Comment", "")
+
+        items.append({
+            "id": fn,
+            "source": "xdg",
+            "name": display_name,
+            "exec": exec_cmd,
+            "icon": icon,
+            "enabled": enabled,
+            "scope": scope,
+            "hasUserOverride": has_user,
+            "description": desc,
+        })
+
+    items.extend(get_systemd_startup_entries())
+
+    scope_rank = {"user": 0, "service": 1, "system": 2}
+    items.sort(key=lambda x: (0 if x["enabled"] else 1, scope_rank.get(x["scope"], 3), x["name"].lower()))
+    return items
+
+
+def _write_desktop_flags(path, enabled):
+    """Update Hidden and X-GNOME-Autostart-enabled in [Desktop Entry] preserving other lines."""
+    target = os.path.realpath(path) if os.path.islink(path) else path
+    lines = []
+    if os.path.isfile(target):
+        with open(target, "r", encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+
+    hidden_val = "false" if enabled else "true"
+    gnome_val = "true" if enabled else "false"
+
+    out = []
+    in_section = False
+    found_section = False
+    wrote_hidden = False
+    wrote_gnome = False
+
+    def flush_missing():
+        nonlocal wrote_hidden, wrote_gnome
+        if not wrote_hidden:
+            out.append(f"Hidden={hidden_val}")
+            wrote_hidden = True
+        if not wrote_gnome:
+            out.append(f"X-GNOME-Autostart-enabled={gnome_val}")
+            wrote_gnome = True
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if in_section:
+                flush_missing()
+            in_section = (stripped == "[Desktop Entry]")
+            if in_section:
+                found_section = True
+            out.append(line)
+            continue
+        if in_section:
+            if re.match(r"^\s*Hidden\s*=", line, re.IGNORECASE):
+                out.append(f"Hidden={hidden_val}")
+                wrote_hidden = True
+                continue
+            if re.match(r"^\s*X-GNOME-Autostart-enabled\s*=", line, re.IGNORECASE):
+                out.append(f"X-GNOME-Autostart-enabled={gnome_val}")
+                wrote_gnome = True
+                continue
+        out.append(line)
+
+    if in_section:
+        flush_missing()
+    elif not found_section:
+        out = ["[Desktop Entry]", f"Hidden={hidden_val}", f"X-GNOME-Autostart-enabled={gnome_val}"]
+
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write("\n".join(out).rstrip("\n") + "\n")
+
+
+def toggle_startup_entry(entry_id, enable):
+    if entry_id and re.match(r"^[A-Za-z0-9._-]+\.(service|timer)$", entry_id):
+        if not shutil.which("systemctl"):
+            return False, "systemctl not available"
+        cmd = ["systemctl", "--user", "enable" if enable else "disable", entry_id]
+        try:
+            subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT, timeout=3.0)
+            return True, ""
+        except subprocess.CalledProcessError as e:
+            return False, (e.output or "systemctl failed").strip().splitlines()[0]
+        except Exception as e:
+            return False, str(e)
+
+    if not entry_id or not re.match(r"^[A-Za-z0-9._-]+\.desktop$", entry_id):
+        return False, "Invalid startup entry name"
+    user_dir = os.path.expanduser("~/.config/autostart")
+    sys_dir = "/etc/xdg/autostart"
+    user_path = os.path.join(user_dir, entry_id)
+    sys_path = os.path.join(sys_dir, entry_id)
+    has_sys = os.path.isfile(sys_path)
+    has_user = os.path.isfile(user_path) or os.path.islink(user_path)
+
+    if not has_sys and not has_user:
+        return False, "Startup entry not found"
+
+    try:
+        os.makedirs(user_dir, exist_ok=True)
+        if has_user:
+            # If this is just a minimal stub overriding a system entry and we're enabling it,
+            # remove the stub override cleanly; otherwise update the flags in place
+            # (resolving symlinks so dotfiles-managed files stay symlinked).
+            if has_sys and not os.path.islink(user_path):
+                data = parse_desktop_entry(user_path) or {}
+                if enable and "Name" not in data and "Exec" not in data:
+                    os.remove(user_path)
+                else:
+                    _write_desktop_flags(user_path, enable)
+            else:
+                _write_desktop_flags(user_path, enable)
+        else:
+            # System entry with no user override yet
+            if not enable:
+                _write_desktop_flags(user_path, False)
+        return True, ""
+    except OSError as e:
+        return False, str(e)
+
+
+if MODE == "--startup":
+    print(json.dumps({"items": get_startup_entries()}, separators=(",", ":")))
+    sys.exit(0)
+
+if MODE == "--toggle-startup":
+    fname = sys.argv[2] if len(sys.argv) > 2 else ""
+    action = (sys.argv[3] if len(sys.argv) > 3 else "").lower()
+    ok, err = toggle_startup_entry(fname, action == "enable")
+    print(json.dumps({"ok": ok, "error": err, "items": get_startup_entries()}, separators=(",", ":")))
+    sys.exit(0 if ok else 1)
 
 static_info = get_static_info()
 cpu = get_cpu_metrics(static_info)

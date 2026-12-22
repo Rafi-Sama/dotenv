@@ -61,12 +61,183 @@ Panel {
 
   property bool searchOpen: false
   property string searchQuery: ""
+  property bool mutedViewOpen: false
+  property var mutedSenders: ({})
+  property bool mutedLoaded: false
+  property bool pendingMutedSave: false
+  property double lastLocalMutedWriteMs: 0
+  property var suppressedLiveKeys: ({})
   property int selectedIndex: 0
   property int hoveredIndex: -1
   readonly property int activeIndex: hoveredIndex >= 0 ? hoveredIndex : selectedIndex
   property double nowMs: Date.now()
   property double lastLocalDndAtMs: 0
   property bool dndSyncQueued: false
+
+  readonly property var mutedSendersList: {
+    var map = mutedSenders || {}
+    var out = []
+    for (var k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) continue
+      var entry = map[k]
+      if (!entry) continue
+      out.push({
+        key: k,
+        label: String(entry.label || k),
+        appIcon: String(entry.appIcon || ""),
+        mutedAt: Number(entry.mutedAt) || 0
+      })
+    }
+    out.sort(function(a, b) { return a.label.toLowerCase().localeCompare(b.label.toLowerCase()) })
+    return out
+  }
+
+  function senderKey(item) {
+    if (!item) return ""
+    return String(sourceLabel(item) || "").replace(/^\s+|\s+$/g, "").toLowerCase()
+  }
+
+  function isSenderMuted(item) {
+    var k = senderKey(item)
+    return k !== "" && !!(mutedSenders && mutedSenders[k])
+  }
+
+  function parseMutedSenders(raw) {
+    var parsed = {}
+    try {
+      var obj = JSON.parse(String(raw || "{}"))
+      if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+        for (var k in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, k)) continue
+          var v = obj[k]
+          var normKey = String(k || "").replace(/^\s+|\s+$/g, "").toLowerCase()
+          if (!normKey) continue
+          if (typeof v === "string") {
+            parsed[normKey] = { label: v, appIcon: "", mutedAt: 0 }
+          } else if (v && typeof v === "object") {
+            parsed[normKey] = {
+              label: String(v.label || k),
+              appIcon: String(v.appIcon || ""),
+              mutedAt: Number(v.mutedAt) || 0
+            }
+          } else if (v === true) {
+            parsed[normKey] = { label: k, appIcon: "", mutedAt: 0 }
+          }
+        }
+      }
+    } catch (e) {}
+
+    var withinGrace = (Date.now() - lastLocalMutedWriteMs) < 500
+    if (pendingMutedSave || withinGrace) {
+      mutedLoaded = true
+      if (pendingMutedSave) saveMutedSenders()
+      return
+    }
+    mutedSenders = parsed
+    mutedLoaded = true
+    suppressMutedLiveToasts(liveItems)
+  }
+
+  function saveMutedSenders() {
+    if (!mutedLoaded) {
+      pendingMutedSave = true
+      return
+    }
+    pendingMutedSave = false
+    lastLocalMutedWriteMs = Date.now()
+    mutedSendersFile.setText(JSON.stringify(mutedSenders) + "\n")
+  }
+
+  function suppressMutedLiveToasts(list) {
+    if (!Array.isArray(list) || list.length === 0) return
+    var nextSuppressed = Object.assign({}, suppressedLiveKeys)
+    var dismissedDirty = false
+    var nowSec = Date.now() / 1000
+    var nextDismissed = null
+
+    for (var i = 0; i < list.length; i++) {
+      var row = list[i]
+      if (!row || !row.key) continue
+      if (!isSenderMuted(row)) continue
+      var rk = String(row.key)
+      if (!nextSuppressed[rk]) {
+        nextSuppressed[rk] = true
+        var summary = String(row.summary || "").trim()
+        if (summary) {
+          Quickshell.execDetached(["omarchy-shell", "-q", "notifications", "dismiss", summary])
+        } else {
+          Quickshell.execDetached(["omarchy-shell", "-q", "notifications", "dismissOne"])
+        }
+      }
+      if (!dismissedKeys[rk]) {
+        if (!nextDismissed) nextDismissed = pruneDismissed(dismissedKeys, nowSec)
+        nextDismissed[rk] = nowSec
+        dismissedDirty = true
+      }
+    }
+    suppressedLiveKeys = nextSuppressed
+    if (dismissedDirty && nextDismissed) {
+      dismissedKeys = nextDismissed
+      saveDismissed()
+    }
+  }
+
+  function muteSender(item) {
+    if (!item) return
+    var k = senderKey(item)
+    if (!k) return
+    var next = Object.assign({}, mutedSenders)
+    next[k] = {
+      label: sourceLabel(item),
+      appIcon: String(item.appIcon || ""),
+      mutedAt: Math.floor(Date.now() / 1000)
+    }
+    mutedSenders = next
+    saveMutedSenders()
+    suppressMutedLiveToasts(liveItems)
+    // Dismiss any currently visible toast matching the muted sender's summary
+    var summary = String(item.summary || "").trim()
+    if (summary) {
+      Quickshell.execDetached(["omarchy-shell", "-q", "notifications", "dismiss", summary])
+    }
+    // Also mark current notifications from this sender as dismissed
+    var nowSec = Date.now() / 1000
+    var dNext = pruneDismissed(dismissedKeys, nowSec)
+    var changed = false
+    var sources = [liveItems || [], historyItems || []]
+    for (var s = 0; s < sources.length; s++) {
+      var arr = sources[s]
+      for (var i = 0; i < arr.length; i++) {
+        var r = arr[i]
+        if (r && r.key && senderKey(r) === k) {
+          dNext[String(r.key)] = nowSec
+          changed = true
+        }
+      }
+    }
+    if (changed) {
+      dismissedKeys = dNext
+      saveDismissed()
+    }
+  }
+
+  function unmuteSender(key) {
+    var k = String(key || "").replace(/^\s+|\s+$/g, "").toLowerCase()
+    if (!k || !mutedSenders || !mutedSenders[k]) return
+    var next = {}
+    for (var mk in mutedSenders) {
+      if (Object.prototype.hasOwnProperty.call(mutedSenders, mk) && mk !== k) {
+        next[mk] = mutedSenders[mk]
+      }
+    }
+    mutedSenders = next
+    saveMutedSenders()
+  }
+
+  function unmuteAllSenders() {
+    mutedSenders = ({})
+    saveMutedSenders()
+  }
 
   // ---- Combined, filtered, date-grouped notification list ----
   readonly property var visibleItems: {
@@ -80,6 +251,7 @@ Panel {
         if (!row || !row.key) continue
         var key = String(row.key)
         if (dismissedKeys[key]) continue
+        if (isSenderMuted(row)) continue
         var stamp = Number(row.closed_ts || row.ts || 0)
         if (clearedBeforeTs > 0 && stamp <= clearedBeforeTs) continue
         if (!byKey[key]) {
@@ -265,9 +437,15 @@ Panel {
   }
 
   function fallbackChar(item) {
-    var lbl = sourceLabel(item)
-    if (lbl === "omarchy-displays") return "0"
-    return lbl ? lbl.charAt(0).toUpperCase() : "•"
+    var lbl = sourceLabel(item).toLowerCase()
+    var sum = String((item && item.summary) || "")
+    if (lbl === "omarchy-displays") return "󰍹"
+    if (lbl === "notify-send") {
+      if (/(temp\s|wind\s|°[cf])/i.test(sum)) return "󰖕"
+      return "󰍪"
+    }
+    if (lbl === "omarchy-action") return "󰂚"
+    return "󰂚"
   }
 
   function activateNotification(item) {
@@ -404,6 +582,7 @@ Panel {
     clearedTsFile.reload()
     dismissedFile.reload()
     seenTsFile.reload()
+    mutedSendersFile.reload()
   }
 
   onOpenedChanged: {
@@ -411,6 +590,7 @@ Panel {
     if (opened) {
       selectedIndex = 0
       hoveredIndex = -1
+      mutedViewOpen = false
       reloadFiles()
     } else {
       // Mark notifications seen once the user closes the panel after reading them
@@ -423,6 +603,7 @@ Panel {
       }
       searchOpen = false
       searchQuery = ""
+      mutedViewOpen = false
       hoveredIndex = -1
     }
   }
@@ -433,7 +614,11 @@ Panel {
     path: root.notifStateDir + "/live.json"
     watchChanges: true
     printErrors: false
-    onLoaded: root.liveItems = root.parseJsonArray(text())
+    onLoaded: {
+      var arr = root.parseJsonArray(text())
+      root.liveItems = arr
+      root.suppressMutedLiveToasts(arr)
+    }
     onFileChanged: reload()
     onLoadFailed: root.liveItems = []
   }
@@ -480,6 +665,17 @@ Panel {
     onLoaded: root.parseDismissed(text())
     onFileChanged: reload()
     onLoadFailed: root.parseDismissed("{}")
+  }
+
+  FileView {
+    id: mutedSendersFile
+    path: root.notifStateDir + "/center-muted-senders.json"
+    watchChanges: true
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.parseMutedSenders(text())
+    onFileChanged: reload()
+    onLoadFailed: root.parseMutedSenders("{}")
   }
 
   FileView {
@@ -670,7 +866,9 @@ Panel {
       }
 
       onCloseRequested: {
-        if (root.searchOpen) {
+        if (root.mutedViewOpen) {
+          root.mutedViewOpen = false
+        } else if (root.searchOpen) {
           root.searchOpen = false
           root.searchQuery = ""
         } else {
@@ -718,20 +916,48 @@ Panel {
               fontFamily: root.fontFamily
               anchors.verticalCenter: parent.verticalCenter
               onClicked: {
+                root.mutedViewOpen = false
                 root.searchOpen = !root.searchOpen
                 if (root.searchOpen) Qt.callLater(function() { searchInput.forceActiveFocus() })
                 else root.searchQuery = ""
               }
             }
 
-            PanelActionButton {
-              iconText: root.doNotDisturb ? "󰂛" : "󰂚"
-              fontSize: Style.font.body
-              foreground: root.doNotDisturb ? root.urgent : root.foreground
-              hoverColor: root.doNotDisturb ? root.urgent : root.accent
-              fontFamily: root.fontFamily
+            Item {
+              width: mutedToggleBtn.implicitWidth
+              height: mutedToggleBtn.implicitHeight
               anchors.verticalCenter: parent.verticalCenter
-              onClicked: root.toggleDnd()
+
+              PanelActionButton {
+                id: mutedToggleBtn
+                iconText: (root.mutedViewOpen || root.mutedSendersList.length > 0) ? "󰂛" : "󰂚"
+                tooltipText: strings.t("muted.tooltip")
+                fontSize: Style.font.body
+                foreground: root.mutedViewOpen
+                  ? root.accent
+                  : (root.mutedSendersList.length > 0 ? root.urgent : root.foreground)
+                hoverColor: root.accent
+                fontFamily: root.fontFamily
+                onClicked: {
+                  root.mutedViewOpen = !root.mutedViewOpen
+                  if (root.mutedViewOpen) {
+                    root.searchOpen = false
+                    root.searchQuery = ""
+                  }
+                }
+              }
+
+              Rectangle {
+                visible: root.mutedSendersList.length > 0 && !root.mutedViewOpen
+                width: Style.space(6)
+                height: Style.space(6)
+                radius: width / 2
+                color: root.urgent
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: Style.space(1)
+                anchors.topMargin: Style.space(1)
+              }
             }
 
             Rectangle {
@@ -814,13 +1040,224 @@ Panel {
           Style.space(180),
           Math.min(Style.space(660), panel.availableCardHeight) - panel.verticalContentInset - headerCol.implicitHeight - Style.space(8)
         )
-        height: root.groupedSections.length === 0
-          ? Style.space(140)
-          : Math.min(listFlick.contentHeight, maxListHeight)
+        height: root.mutedViewOpen
+          ? (root.mutedSendersList.length === 0 ? Style.space(140) : Math.min(mutedCol.implicitHeight, maxListHeight))
+          : (root.groupedSections.length === 0 ? Style.space(140) : Math.min(listFlick.contentHeight, maxListHeight))
+
+        // ---- Muted Senders View ----
+        Column {
+          id: mutedCol
+          visible: root.mutedViewOpen
+          width: parent.width
+          spacing: Style.space(8)
+
+          Item {
+            width: parent.width
+            implicitHeight: Math.max(mutedHdrText.implicitHeight, unmuteAllBtn.implicitHeight)
+
+            Text {
+              id: mutedHdrText
+              textFormat: Text.PlainText
+              text: strings.t("muted.title") + (root.mutedSendersList.length > 0 ? " (" + root.mutedSendersList.length + ")" : "")
+              color: root.sectionColor
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              font.bold: true
+              font.letterSpacing: 0.9
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Rectangle {
+              id: unmuteAllBtn
+              visible: root.mutedSendersList.length > 0
+              implicitWidth: unmuteAllLbl.implicitWidth + Style.space(12)
+              implicitHeight: Style.space(22)
+              radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+              color: unmuteAllMouse.containsMouse ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16) : root.cardBg
+              border.width: 1
+              border.color: unmuteAllMouse.containsMouse ? root.accent : root.cardBorder
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+
+              Text {
+                id: unmuteAllLbl
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: strings.t("muted.unmuteAll")
+                color: unmuteAllMouse.containsMouse ? root.accent : root.muted
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+              }
+
+              MouseArea {
+                id: unmuteAllMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.unmuteAllSenders()
+              }
+            }
+          }
+
+          Column {
+            visible: root.mutedSendersList.length === 0
+            width: parent.width
+            topPadding: Style.space(28)
+            bottomPadding: Style.space(28)
+            spacing: Style.space(6)
+
+            Text {
+              anchors.horizontalCenter: parent.horizontalCenter
+              textFormat: Text.PlainText
+              text: "󰂚"
+              color: root.muted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.display
+            }
+            Text {
+              anchors.horizontalCenter: parent.horizontalCenter
+              textFormat: Text.PlainText
+              text: strings.t("muted.empty")
+              color: root.muted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+
+          Flickable {
+            visible: root.mutedSendersList.length > 0
+            width: parent.width
+            height: Math.min(mutedItemsCol.implicitHeight, Math.max(Style.space(80), listArea.maxListHeight - mutedHdrText.implicitHeight - Style.space(12)))
+            contentWidth: width
+            contentHeight: mutedItemsCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+
+            Column {
+              id: mutedItemsCol
+              width: parent.width
+              spacing: Style.space(6)
+
+              Repeater {
+                model: root.mutedSendersList
+
+                Rectangle {
+                  id: mutedRowRect
+                  required property var modelData
+                  readonly property string mIcon: root.resolveAppIcon({ appIcon: modelData.appIcon, source: modelData.label, app: modelData.label })
+                  readonly property bool hasMIcon: mIcon !== "" && mIconImg.status === Image.Ready
+
+                  width: mutedItemsCol.width
+                  height: Style.space(44)
+                  radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(8)) : Style.space(6)
+                  color: root.cardBg
+                  border.width: 1
+                  border.color: root.cardBorder
+
+                  Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: Style.space(10)
+                    anchors.rightMargin: Style.space(10)
+                    spacing: Style.space(10)
+
+                    Rectangle {
+                      width: Style.space(26)
+                      height: Style.space(26)
+                      radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(5)) : Style.space(5)
+                      color: mutedRowRect.hasMIcon ? "transparent" : root.tileBg
+                      anchors.verticalCenter: parent.verticalCenter
+                      clip: true
+
+                      Image {
+                        id: mIconImg
+                        anchors.fill: parent
+                        visible: mutedRowRect.hasMIcon
+                        source: mutedRowRect.mIcon
+                        sourceSize.width: 48
+                        sourceSize.height: 48
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: true
+                      }
+
+                      Text {
+                        visible: !mutedRowRect.hasMIcon
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: "󰂛"
+                        color: root.urgent
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.body
+                      }
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      text: String(mutedRowRect.modelData.label || "")
+                      color: root.foreground
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.bodySmall
+                      font.bold: true
+                      elide: Text.ElideRight
+                      width: Math.max(40, parent.width - Style.space(26) - unmuteBtn.width - parent.spacing * 2)
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Rectangle {
+                      id: unmuteBtn
+                      implicitWidth: unmuteRow.implicitWidth + Style.space(14)
+                      implicitHeight: Style.space(26)
+                      radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(5)) : Style.space(5)
+                      color: unmuteMouse.containsMouse ? root.accent : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
+                      border.width: 1
+                      border.color: unmuteMouse.containsMouse ? root.accent : root.cardBorder
+                      anchors.verticalCenter: parent.verticalCenter
+
+                      Row {
+                        id: unmuteRow
+                        anchors.centerIn: parent
+                        spacing: Style.space(4)
+
+                        Text {
+                          textFormat: Text.PlainText
+                          text: "󰂚"
+                          color: unmuteMouse.containsMouse ? root.surface : root.foreground
+                          font.family: root.fontFamily
+                          font.pixelSize: Style.font.bodySmall
+                          anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                          textFormat: Text.PlainText
+                          text: strings.t("muted.unmute")
+                          color: unmuteMouse.containsMouse ? root.surface : root.foreground
+                          font.family: root.fontFamily
+                          font.pixelSize: Style.font.caption
+                          font.bold: true
+                          anchors.verticalCenter: parent.verticalCenter
+                        }
+                      }
+
+                      MouseArea {
+                        id: unmuteMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.unmuteSender(mutedRowRect.modelData.key)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
 
         // Empty state
         Column {
-          visible: root.groupedSections.length === 0
+          visible: !root.mutedViewOpen && root.groupedSections.length === 0
           anchors.centerIn: parent
           spacing: Style.space(6)
 
@@ -855,7 +1292,7 @@ Panel {
 
         Flickable {
           id: listFlick
-          visible: root.groupedSections.length > 0
+          visible: !root.mutedViewOpen && root.groupedSections.length > 0
           anchors.fill: parent
           contentWidth: width
           contentHeight: sectionsCol.implicitHeight
@@ -932,7 +1369,7 @@ Panel {
                         }
                       }
                       onExited: {
-                        if (root.hoveredIndex === cardRect.itemIndex && !dismissMouse.containsMouse) root.hoveredIndex = -1
+                        if (root.hoveredIndex === cardRect.itemIndex && !dismissMouse.containsMouse && !muteMouse.containsMouse) root.hoveredIndex = -1
                       }
                       onClicked: function(mouse) {
                         if (mouse.button === Qt.RightButton) {
@@ -1030,8 +1467,9 @@ Panel {
                             id: rightMeta
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(timeText.implicitWidth, closeGlyph.implicitWidth + Style.space(4))
-                            height: Math.max(timeText.implicitHeight, closeGlyph.implicitHeight)
+                            readonly property bool showActions: cardMouse.containsMouse || dismissMouse.containsMouse || muteMouse.containsMouse
+                            width: Math.max(timeText.implicitWidth, hoverActionRow.implicitWidth)
+                            height: Math.max(timeText.implicitHeight, hoverActionRow.implicitHeight)
 
                             Text {
                               id: timeText
@@ -1042,31 +1480,71 @@ Panel {
                               color: root.muted
                               font.family: root.fontFamily
                               font.pixelSize: Style.font.bodySmall
-                              opacity: (cardMouse.containsMouse || dismissMouse.containsMouse) ? 0 : 1
+                              opacity: rightMeta.showActions ? 0 : 1
                               Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
                             }
 
-                            Text {
-                              id: closeGlyph
+                            Row {
+                              id: hoverActionRow
                               anchors.right: parent.right
                               anchors.verticalCenter: parent.verticalCenter
-                              textFormat: Text.PlainText
-                              text: "✕"
-                              color: dismissMouse.containsMouse ? root.foreground : root.muted
-                              font.family: root.fontFamily
-                              font.pixelSize: Style.font.bodySmall
-                              opacity: (cardMouse.containsMouse || dismissMouse.containsMouse) ? 1 : 0
+                              spacing: Style.space(4)
+                              opacity: rightMeta.showActions ? 1 : 0
                               Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
-                            }
 
-                            MouseArea {
-                              id: dismissMouse
-                              anchors.fill: parent
-                              anchors.margins: -Style.space(4)
-                              hoverEnabled: true
-                              enabled: cardMouse.containsMouse || containsMouse
-                              cursorShape: Qt.PointingHandCursor
-                              onClicked: root.dismissNotification(cardRect.itemData.key)
+                              // Mute sender button (left of cross)
+                              Rectangle {
+                                id: muteBtn
+                                width: Style.space(22)
+                                height: Style.space(22)
+                                radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+                                color: muteMouse.containsMouse ? Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.16) : "transparent"
+
+                                Text {
+                                  anchors.centerIn: parent
+                                  textFormat: Text.PlainText
+                                  text: "󰂛"
+                                  color: muteMouse.containsMouse ? root.urgent : root.muted
+                                  font.family: root.fontFamily
+                                  font.pixelSize: Style.font.body
+                                }
+
+                                MouseArea {
+                                  id: muteMouse
+                                  anchors.fill: parent
+                                  hoverEnabled: true
+                                  enabled: rightMeta.showActions
+                                  cursorShape: Qt.PointingHandCursor
+                                  onClicked: root.muteSender(cardRect.itemData)
+                                }
+                              }
+
+                              // Dismiss / cross button (matches mute icon size & colors)
+                              Rectangle {
+                                id: closeBtn
+                                width: Style.space(22)
+                                height: Style.space(22)
+                                radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(4)) : Style.space(4)
+                                color: dismissMouse.containsMouse ? Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.16) : "transparent"
+
+                                Text {
+                                  anchors.centerIn: parent
+                                  textFormat: Text.PlainText
+                                  text: "󰅖"
+                                  color: dismissMouse.containsMouse ? root.urgent : root.muted
+                                  font.family: root.fontFamily
+                                  font.pixelSize: Style.font.body
+                                }
+
+                                MouseArea {
+                                  id: dismissMouse
+                                  anchors.fill: parent
+                                  hoverEnabled: true
+                                  enabled: rightMeta.showActions
+                                  cursorShape: Qt.PointingHandCursor
+                                  onClicked: root.dismissNotification(cardRect.itemData.key)
+                                }
+                              }
                             }
                           }
                         }
