@@ -445,8 +445,13 @@ Panel {
       for (var i = 0; i < apps.length; i++) {
         var a = apps[i]
         var pidList = Array.isArray(a.pids) ? a.pids : []
+        var bg = a.background === true
         var hay = (String(a.name || "") + " " + String(a.title || "") + " " + String(a.appClass || "") + " " + pidList.join(" ")).toLowerCase()
         if (q && hay.indexOf(q) === -1) continue
+        var procLabel = strings.tn("processes.count", Number(a.processCount) || pidList.length).arg(Number(a.processCount) || pidList.length)
+        var subtitle = bg
+          ? strings.t("tasks.background") + " • " + procLabel
+          : strings.tn("tasks.windows", Number(a.windowCount) || 1).arg(Number(a.windowCount) || 1) + " • " + procLabel
         rows.push({
           key: "app:" + String(a.appClass || a.name),
           kind: "app",
@@ -454,8 +459,8 @@ Panel {
           appClass: String(a.appClass || ""),
           risk: "user",
           owned: true,
-          subtitle: strings.tn("tasks.windows", Number(a.windowCount) || 1).arg(Number(a.windowCount) || 1)
-            + " • " + strings.tn("processes.count", Number(a.processCount) || pidList.length).arg(Number(a.processCount) || pidList.length),
+          background: bg,
+          subtitle: subtitle,
           address: String(a.address || ""),
           pids: pidList,
           cpu: Number(a.cpu) || 0,
@@ -578,10 +583,21 @@ Panel {
     return null
   }
 
+  property var taskIconCache: ({})
+
   function resolveTaskIcon(nameOrClass) {
+    var cacheKey = String(nameOrClass || "")
+    if (!cacheKey) return ""
+    var cache = taskIconCache
+    if (cache && Object.prototype.hasOwnProperty.call(cache, cacheKey)) return cache[cacheKey]
+    var resolved = computeTaskIcon(cacheKey)
+    if (cache) cache[cacheKey] = resolved
+    return resolved
+  }
+
+  function computeTaskIcon(nameOrClass) {
     var s = String(nameOrClass || "").replace(/^[^\w]+/, "").trim()
     if (!s) return ""
-    var rev = DesktopEntries.applications.values.length
     var low = s.toLowerCase()
     var slug = low.replace(/[^a-z0-9._-]+/g, "-")
     // Force full-color system icons where icon theme lookups return blank or dark monochrome glyphs
@@ -2453,6 +2469,17 @@ Panel {
                             clip: true
 
                             Text {
+                              id: procRank
+                              textFormat: Text.PlainText
+                              text: (index + 1) + "."
+                              color: root.foreground
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.caption
+                              font.bold: procGroupWrap.expanded
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
                               id: procChevron
                               textFormat: Text.PlainText
                               text: procGroupWrap.hasChildren
@@ -2497,13 +2524,13 @@ Panel {
                             Text {
                               id: procNameText
                               textFormat: Text.PlainText
-                              text: (index + 1) + ". " + procGroupWrap.procName
+                              text: procGroupWrap.procName
                               color: root.foreground
                               font.family: root.fontFamily
                               font.pixelSize: Style.font.caption
                               font.bold: procGroupWrap.expanded
                               elide: Text.ElideRight
-                              width: Math.min(implicitWidth, Math.max(20, parent.width - procChevron.width - procIconBox.width - procMetaText.implicitWidth - parent.spacing * 3))
+                              width: Math.min(implicitWidth, Math.max(20, parent.width - procRank.implicitWidth - procChevron.width - procIconBox.width - procMetaText.implicitWidth - parent.spacing * 4))
                               anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -2970,6 +2997,7 @@ Panel {
                   groupName: String(r.groupName || r.name || ""),
                   risk: String(r.risk || "user"),
                   owned: r.owned !== false,
+                  background: r.background === true,
                   subtitle: String(r.subtitle || ""),
                   address: String(r.address || ""),
                   cpu: Number(r.cpu) || 0,
@@ -3013,6 +3041,7 @@ Panel {
                   groupName: String(r.groupName || r.name || ""),
                   risk: String(r.risk || "user"),
                   owned: r.owned !== false,
+                  background: r.background === true,
                   subtitle: String(r.subtitle || ""),
                   address: String(r.address || ""),
                   cpu: Number(r.cpu) || 0,
@@ -3036,6 +3065,7 @@ Panel {
               required property string groupName
               required property string risk
               required property bool owned
+              required property bool background
               required property string subtitle
               required property string address
               required property real cpu
@@ -3145,7 +3175,9 @@ Panel {
                       font.pixelSize: taskDelegate.isChild ? Style.font.caption : Style.font.bodySmall
                       font.bold: taskDelegate.selected || (taskDelegate.isExpanded && !taskDelegate.isChild)
                       elide: Text.ElideRight
-                      width: Math.min(implicitWidth, parent.width - (riskBadge.visible ? riskBadge.implicitWidth + parent.spacing : 0))
+                      width: Math.min(implicitWidth, parent.width
+                        - (riskBadge.visible ? riskBadge.implicitWidth + parent.spacing : 0)
+                        - (backgroundBadge.visible ? backgroundBadge.implicitWidth + parent.spacing : 0))
                       anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -3172,6 +3204,29 @@ Panel {
                           ? strings.t("tasks.badgeCritical")
                           : (!taskDelegate.owned ? strings.t("tasks.badgeRoot") : strings.t("tasks.badgeService"))
                         color: taskDelegate.risk === "critical" ? root.urgent : root.warmColor
+                        font.family: root.fontFamily
+                        font.pixelSize: Math.max(8, Style.font.caption - 1)
+                        font.bold: true
+                      }
+                    }
+
+                    Rectangle {
+                      id: backgroundBadge
+                      visible: taskDelegate.background
+                      implicitWidth: bgBadgeTxt.implicitWidth + Style.space(8)
+                      implicitHeight: bgBadgeTxt.implicitHeight + Style.space(2)
+                      radius: Style.cornerRadius > 0 ? Math.min(Style.cornerRadius, Style.space(3)) : Style.space(3)
+                      color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.14)
+                      border.width: 1
+                      border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45)
+                      anchors.verticalCenter: parent.verticalCenter
+
+                      Text {
+                        id: bgBadgeTxt
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: strings.t("tasks.background")
+                        color: root.accent
                         font.family: root.fontFamily
                         font.pixelSize: Math.max(8, Style.font.caption - 1)
                         font.bold: true

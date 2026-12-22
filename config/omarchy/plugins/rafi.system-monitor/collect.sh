@@ -364,6 +364,18 @@ def get_memory_metrics():
     }
 
 
+def get_total_cpu_jiffies():
+    for line in read_text("/proc/stat").splitlines():
+        if not line.startswith("cpu "):
+            continue
+        parts = line.split()
+        vals = [int(x) for x in parts[1:] if x.isdigit()]
+        total = sum(vals)
+        idle = (vals[3] if len(vals) > 3 else 0) + (vals[4] if len(vals) > 4 else 0)
+        return total, idle
+    return 0, 0
+
+
 def block_model_for_source(source):
     dev = re.sub(r"\[.*\]$", "", source)
     if not dev.startswith("/dev/"):
@@ -998,6 +1010,181 @@ def get_processes(total_jiffies):
     return merged
 
 
+GENERIC_DESKTOP_EXEC_NAMES = {
+    "sh", "bash", "zsh", "fish", "dash", "env", "python", "python3", "node",
+    "npm", "npx", "flatpak", "snap", "gio", "dbus-launch", "uwsm-app",
+    "xdg-terminal-exec", "omarchy-launch-floating-terminal-with-presentation",
+    "foot", "footclient", "kitty", "alacritty", "ghostty", "wezterm",
+}
+
+
+def _desktop_exec_name(cmd):
+    cleaned = _clean_desktop_exec(cmd)
+    if not cleaned:
+        return ""
+    for raw in cleaned.split():
+        tok = raw.strip("\"'")
+        if not tok:
+            continue
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
+            continue
+        if os.path.basename(tok) == "env":
+            continue
+        return os.path.basename(tok)
+    return ""
+
+
+def get_desktop_app_index():
+    dirs = []
+    xdg_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dirs.append(os.path.join(xdg_home, "applications"))
+    xdg_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    for d in xdg_dirs.split(":"):
+        if d:
+            dirs.append(os.path.join(d, "applications"))
+    dirs.extend([
+        os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+        "/var/lib/flatpak/exports/share/applications",
+    ])
+
+    by_id = {}
+    entries = []
+    seen_dirs = set()
+    for d in dirs:
+        if d in seen_dirs:
+            continue
+        seen_dirs.add(d)
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for fn in names:
+            if not fn.endswith(".desktop"):
+                continue
+            did = fn[:-8]
+            if did.lower() in by_id:
+                continue
+            data = parse_desktop_entry(os.path.join(d, fn))
+            if not data:
+                continue
+            if data.get("Type", "Application") != "Application":
+                continue
+            if _desktop_bool(data.get("Hidden"), False):
+                continue
+            if _desktop_bool(data.get("Terminal"), False):
+                continue
+            entry = {
+                "id": did,
+                "name": (data.get("Name") or did).strip(),
+                "icon": (data.get("Icon") or "").strip(),
+                "wmClass": (data.get("StartupWMClass") or "").strip(),
+                "execName": _desktop_exec_name(data.get("Exec", "")),
+                "noDisplay": _desktop_bool(data.get("NoDisplay"), False),
+            }
+            by_id[did.lower()] = entry
+            entries.append(entry)
+
+    # Exec basenames such as "omarchy-agent" are shared by several entries and
+    # would attribute one app's process to an unrelated launcher, so only map
+    # an Exec basename when a single app uses it.
+    exec_counts = {}
+    for entry in entries:
+        ex = entry["execName"].lower()
+        if ex and ex not in GENERIC_DESKTOP_EXEC_NAMES:
+            exec_counts[ex] = exec_counts.get(ex, 0) + 1
+
+    by_key = {}
+    for entry in entries:
+        for key, allow_generic in (
+            (entry["id"], True),
+            (entry["wmClass"], True),
+            (entry["execName"], False),
+        ):
+            kl = key.strip().lower()
+            if not kl:
+                continue
+            if not allow_generic:
+                if kl in GENERIC_DESKTOP_EXEC_NAMES or exec_counts.get(kl, 0) > 1:
+                    continue
+            prev = by_key.get(kl)
+            if prev is None or (prev["noDisplay"] and not entry["noDisplay"]):
+                by_key[kl] = entry
+    return {"byId": by_id, "byKey": by_key}
+
+
+def _desktop_app_key(entry):
+    if not entry:
+        return ""
+    return (entry.get("wmClass") or entry.get("id") or "").strip().lower()
+
+
+def _unescape_systemd_unit(name):
+    return re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), name)
+
+
+def _desktop_entry_for_process(pid, proc_name, exe_name, index):
+    by_id = index["byId"]
+    by_key = index["byKey"]
+
+    # Omarchy/uwsm starts desktop apps in app-<desktop-id>-<pid>.scope (or an
+    # app-<desktop-id>@autostart.service), which gives us an exact desktop id.
+    unit = ""
+    raw_cgroup = read_text(f"/proc/{pid}/cgroup")
+    for line in raw_cgroup.splitlines():
+        parts = line.split(":")
+        if len(parts) >= 3:
+            unit = parts[2].strip().rsplit("/", 1)[-1]
+            if unit:
+                break
+    m = re.match(r"^app-(.+)\.(scope|service)$", unit)
+    if m:
+        raw_id = _unescape_systemd_unit(m.group(1))
+        if m.group(2) == "service":
+            raw_id = raw_id.split("@", 1)[0]
+        for cand in (
+            raw_id,
+            re.sub(r"-\d+$", "", raw_id),
+            re.sub(r"-[0-9a-fA-F]{8}$", "", raw_id),
+        ):
+            entry = by_id.get(cand.strip().lower())
+            if entry:
+                return entry
+
+    # Desktop entries launched through GIO record their .desktop path in the env.
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as f:
+            env_items = f.read(65536).split(b"\0")
+        for item in env_items:
+            if not item.startswith(b"GIO_LAUNCHED_DESKTOP_FILE="):
+                continue
+            desktop_path = item.split(b"=", 1)[1].decode("utf-8", "replace")
+            did = os.path.basename(desktop_path)
+            if did.endswith(".desktop"):
+                did = did[:-8]
+            entry = by_id.get(did.strip().lower())
+            if entry:
+                return entry
+    except OSError:
+        pass
+
+    # Fall back to the desktop id, StartupWMClass, or Exec basename.
+    for key in (proc_name.lower(), exe_name.lower()):
+        if not key:
+            continue
+        entry = by_key.get(key)
+        if entry:
+            return entry
+    return None
+
+
+def _read_exe_name(pid):
+    try:
+        exe = os.readlink(f"/proc/{pid}/exe").split(" (deleted)")[0]
+        return os.path.basename(exe)
+    except OSError:
+        return ""
+
+
 def get_tasks_payload(total_jiffies, mem_info):
     procs = collect_all_processes(total_jiffies)
     # Build children map so we can attribute child processes to GUI app PIDs
@@ -1028,8 +1215,12 @@ def get_tasks_payload(total_jiffies, mem_info):
         norm_procs.append(item)
         procs_by_name_lower.setdefault(name.lower(), []).append(item)
 
+    desktop_index = get_desktop_app_index()
+
     # Collect running GUI apps from Hyprland
     apps = []
+    claimed_pids = set()
+    window_apps_by_key = {}
     if shutil.which("hyprctl"):
         try:
             out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True, stderr=subprocess.DEVNULL, timeout=1.0)
@@ -1077,11 +1268,10 @@ def get_tasks_payload(total_jiffies, mem_info):
                     for p in procs_by_name_lower.get(cls_key, []):
                         app_pids.add(p["pid"])
 
-                    cpu_sum = round(sum(proc_by_pid[pid]["cpu"] for pid in app_pids if pid in proc_by_pid), 1)
-                    rss_sum = sum(proc_by_pid[pid]["rssBytes"] for pid in app_pids if pid in proc_by_pid)
                     # Fallback if window pid wasn't in our scanned map
                     if not app_pids:
                         app_pids = set(grp["winPids"])
+                    claimed_pids.update(app_pids)
 
                     display_name = cls
                     if cls_key == "antigravity-ide":
@@ -1091,7 +1281,7 @@ def get_tasks_payload(total_jiffies, mem_info):
                     elif cls_key in ("code", "code-oss"):
                         display_name = "VSCode"
 
-                    apps.append({
+                    app = {
                         "name": display_name,
                         "appClass": cls,
                         "title": grp["titles"][0] if grp["titles"] else display_name,
@@ -1099,11 +1289,109 @@ def get_tasks_payload(total_jiffies, mem_info):
                         "address": grp["addresses"][0] if grp["addresses"] else "",
                         "pids": sorted(app_pids),
                         "processCount": len(app_pids),
-                        "cpu": min(100.0, cpu_sum),
-                        "rssBytes": rss_sum,
-                    })
+                        "cpu": 0.0,
+                        "rssBytes": 0,
+                        "background": False,
+                    }
+                    apps.append(app)
+
+                    entry = desktop_index["byKey"].get(cls_key) or desktop_index["byId"].get(cls_key)
+                    app_keys = {cls_key}
+                    if entry:
+                        app_keys.add(_desktop_app_key(entry))
+                        app_keys.add(entry["id"].lower())
+                        if entry["wmClass"]:
+                            app_keys.add(entry["wmClass"].lower())
+                    for key in app_keys:
+                        if key:
+                            window_apps_by_key[key] = app
         except Exception:
             pass
+
+    # Find GUI apps that are still running without a window (tray/background apps)
+    bg_groups = {}
+    assigned_bg = set(claimed_pids)
+    for p in sorted(procs, key=lambda item: item["pid"]):
+        pid = p["pid"]
+        if pid in assigned_bg or p["uid"] != UID:
+            continue
+        proc_name = normalize_proc_name(str(pid), p["comm"])
+        if classify_process(proc_name, pid, p["uid"]) != "user":
+            continue
+        exe_name = _read_exe_name(pid)
+        entry = _desktop_entry_for_process(pid, proc_name, exe_name, desktop_index)
+        if not entry:
+            continue
+        app_key = _desktop_app_key(entry)
+        if not app_key:
+            continue
+
+        # Pull in this app's helper processes that are not already attributed
+        # to a window app.
+        member_pids = [pid]
+        assigned_bg.add(pid)
+        stack = [pid]
+        while stack:
+            cur = stack.pop()
+            for ch in children_map.get(cur, []):
+                if ch in assigned_bg:
+                    continue
+                child = proc_by_pid.get(ch)
+                if not child or child["uid"] != UID:
+                    continue
+                assigned_bg.add(ch)
+                member_pids.append(ch)
+                stack.append(ch)
+
+        win_app = window_apps_by_key.get(app_key)
+        if win_app is None:
+            for key in (entry["id"], entry["wmClass"]):
+                kl = key.strip().lower()
+                if kl and kl in window_apps_by_key:
+                    win_app = window_apps_by_key[kl]
+                    break
+        if win_app is not None:
+            win_app["pids"] = sorted(set(win_app["pids"]) | set(member_pids))
+        else:
+            grp = bg_groups.get(app_key)
+            if grp is None:
+                bg_groups[app_key] = {"entry": entry, "pids": set(member_pids)}
+            else:
+                grp["pids"].update(member_pids)
+
+    def fill_app_totals(app):
+        pid_set = set(app["pids"])
+        cpu_sum = round(sum(proc_by_pid[pid]["cpu"] for pid in pid_set if pid in proc_by_pid), 1)
+        rss_sum = sum(proc_by_pid[pid]["rssBytes"] for pid in pid_set if pid in proc_by_pid)
+        app["pids"] = sorted(pid_set)
+        app["processCount"] = len(pid_set)
+        app["cpu"] = min(100.0, cpu_sum)
+        app["rssBytes"] = rss_sum
+
+    for app in apps:
+        fill_app_totals(app)
+
+    for app_key, grp in bg_groups.items():
+        pid_set = set(grp["pids"])
+        if not pid_set:
+            continue
+        entry = grp["entry"]
+        display_name = entry["name"] or entry["id"]
+        app_class = entry["wmClass"] or entry["id"]
+        app = {
+            "name": display_name,
+            "appClass": app_class,
+            "title": display_name,
+            "windowCount": 0,
+            "address": "",
+            "pids": sorted(pid_set),
+            "processCount": len(pid_set),
+            "cpu": 0.0,
+            "rssBytes": 0,
+            "background": True,
+        }
+        fill_app_totals(app)
+        apps.append(app)
 
     apps.sort(key=lambda a: (a["rssBytes"], a["cpu"]), reverse=True)
     return {
@@ -1473,16 +1761,17 @@ if MODE == "--toggle-startup":
     print(json.dumps({"ok": ok, "error": err, "items": get_startup_entries()}, separators=(",", ":")))
     sys.exit(0 if ok else 1)
 
+if MODE == "--tasks":
+    total_jiffies, idle_jiffies = get_total_cpu_jiffies()
+    tasks_data = get_tasks_payload(total_jiffies, get_memory_metrics())
+    tasks_data["cpuTotal"] = total_jiffies
+    tasks_data["cpuIdle"] = idle_jiffies
+    print(json.dumps(tasks_data, separators=(",", ":")))
+    sys.exit(0)
+
 static_info = get_static_info()
 cpu = get_cpu_metrics(static_info)
 mem = get_memory_metrics()
-
-if MODE == "--tasks":
-    tasks_data = get_tasks_payload(cpu["totalJiffies"], mem)
-    tasks_data["cpuTotal"] = cpu["totalJiffies"]
-    tasks_data["cpuIdle"] = cpu["idleJiffies"]
-    print(json.dumps(tasks_data, separators=(",", ":")))
-    sys.exit(0)
 
 uptime_raw = read_text("/proc/uptime").split()
 uptime_sec = int(float(uptime_raw[0])) if uptime_raw else 0

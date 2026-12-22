@@ -90,6 +90,7 @@
   "tasks.badgeCritical": "SYSTEM",
   "tasks.badgeService": "SERVICE",
   "tasks.badgeRoot": "ROOT",
+  "tasks.background": "Background",
   "tasks.warnCritical": "⚠ Critical OS/session process — stopping may log you out",
   "tasks.warnService": "⚠ Background service — stopping may disrupt audio/input",
   "tasks.warnRoot": "Root daemon — cannot be stopped without elevated privileges",
